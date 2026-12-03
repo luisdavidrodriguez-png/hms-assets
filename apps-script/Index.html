@@ -60,6 +60,20 @@ ul.list li .t span{font:12px var(--mono);color:var(--muted)}
 .sync .dot{width:9px;height:9px;border-radius:50%;background:var(--muted);flex:none}
 .sync[data-s="ok"] .dot{background:#2e9e5b}.sync[data-s="busy"] .dot{background:var(--accent)}.sync[data-s="err"] .dot{background:var(--danger)}
 ul.list li .t span.who{display:block;color:var(--muted);font-size:11px}
+.sumwrap{overflow-x:auto}
+table.sum{border-collapse:collapse;width:100%;font:12px var(--mono);font-variant-numeric:tabular-nums}
+table.sum th{font:600 11px var(--sans);color:var(--muted);text-align:right;padding:3px 4px;border-bottom:1px solid var(--line)}
+table.sum th:first-child,table.sum td:first-child{text-align:left}
+table.sum td{text-align:right;padding:4px;border-bottom:1px solid var(--panel2)}
+table.sum tr.tot td{font-weight:600;border-top:1px solid var(--line)}
+table.sum .tag{display:inline-block;width:16px;text-align:center;border-radius:3px;color:#fff;font:600 11px var(--sans);margin-right:4px}
+ul.list li.sel{outline:2px solid var(--accent)}
+ul.list li.clickable{cursor:pointer}
+ul.list li select{width:auto;padding:2px 4px;font-size:12px}
+.bar{height:5px;background:var(--line);border-radius:3px;overflow:hidden;margin-top:4px}
+.bar i{display:block;height:100%;background:var(--accent2)}
+.bar i.hi{background:var(--danger)}
+.warn{color:var(--danger)}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 
@@ -71,7 +85,7 @@ ul.list li .t span.who{display:block;color:var(--muted);font-size:11px}
   <div class="tools" role="toolbar" aria-label="Herramientas">
     <button id="t-nav" aria-pressed="true">Navegar</button>
     <button id="t-med" aria-pressed="false">Medir</button>
-    <button id="t-pat" aria-pressed="false">Marcar patio</button>
+    <button id="t-pat" aria-pressed="false">Marcar zona</button>
     <button id="t-el" aria-pressed="false">Colocar elemento</button>
   </div>
   <div class="tools">
@@ -100,31 +114,59 @@ ul.list li .t span.who{display:block;color:var(--muted);font-size:11px}
   </section>
   <section id="sec-el" hidden>
     <h2>Elemento a colocar</h2>
-    <label>Tipo<select id="el-t">
-      <option value="viga">Viga techo</option>
-      <option value="viga-p">Viga puente</option>
-      <option value="columna">Columna</option>
-      <option value="caja">Caja prefabricada</option>
-      <option value="tubo">Tubo de concreto</option>
-      <option value="barrera">Barrera New Jersey</option>
-    </select></label>
+    <label>Del catálogo<select id="el-cat"></select></label>
     <div class="row">
-      <label>Largo m<input id="el-l" type="number" step="0.1" value="20"></label>
-      <label>Ancho m<input id="el-w" type="number" step="0.1" value="0.6"></label>
-      <label>Alto m<input id="el-h" type="number" step="0.1" value="1.2"></label>
+      <label>Largo m<input id="el-l" type="number" step="0.1" min="0.1" value="20"></label>
+      <label>Ancho m<input id="el-w" type="number" step="0.1" min="0.1" value="0.6"></label>
+      <label>Alto m<input id="el-h" type="number" step="0.05" min="0.05" value="1.2"></label>
     </div>
-    <label>Nombre<input id="el-n" type="text" value="Viga techo"></label>
+    <div class="row">
+      <label>En pila<input id="el-q" type="number" step="1" min="1" max="40" value="1"></label>
+      <label>Giro °<input id="el-rot" type="number" step="15" value="0"></label>
+      <button id="el-rot90" class="small" style="align-self:flex-end">Girar 90°</button>
+    </div>
+    <label>Nombre<input id="el-name" type="text" value="Viga techo" maxlength="80"></label>
+    <label>Proyecto<input id="el-proj" type="text" list="proj-list" placeholder="Opcional, para filtrar después" maxlength="80"></label>
+    <datalist id="proj-list"></datalist>
+    <p class="hint" id="el-max"></p>
     <p class="hint">Clic en el plano para colocar. <em>R</em> gira 90°, <em>Q/E</em> giran 15°.</p>
+    <button id="cat-save" class="small">Guardar estas medidas en el catálogo</button>
+  </section>
+  <section id="sec-sel" hidden>
+    <h2>Elemento seleccionado</h2>
+    <label>Nombre<input id="s-name" type="text" maxlength="80"></label>
+    <label>Proyecto<input id="s-proj" type="text" list="proj-list" maxlength="80"></label>
+    <div class="row">
+      <label>En pila<input id="s-q" type="number" step="1" min="1" max="40"></label>
+      <label>Giro °<input id="s-rot" type="number" step="15"></label>
+    </div>
+    <p class="hint" id="s-info"></p>
+    <div class="row">
+      <button id="s-move" class="small">Mover</button>
+      <button id="s-dup" class="small">Duplicar</button>
+      <button id="s-del" class="small danger">Quitar</button>
+      <button id="s-close" class="small">Listo</button>
+    </div>
   </section>
   <section>
-    <h2>Patios marcados</h2>
+    <h2>m² por área</h2>
+    <div class="sumwrap"><table class="sum" id="sum"></table></div>
+    <p class="hint" id="sum-det"></p>
+    <div class="row"><button id="sum-copy" class="small">Copiar tabla (para Excel)</button></div>
+  </section>
+  <section>
+    <h2>Zonas de almacenaje</h2>
     <ul class="list" id="pat-list"></ul>
     <div class="row">
-      <button id="pat-copy" class="small">Copiar patios (JSON)</button>
+      <button id="pat-copy" class="small">Copiar zonas (JSON)</button>
     </div>
   </section>
   <section>
     <h2>Elementos</h2>
+    <div class="row">
+      <label style="flex:1">Ver proyecto<select id="f-proj"><option value="">Todos</option></select></label>
+      <label>Color por<select id="f-col"><option value="tipo">Tipo</option><option value="proj">Proyecto</option></select></label>
+    </div>
     <ul class="list" id="el-list"></ul>
   </section>
   <section>
@@ -207,7 +249,9 @@ async function push(fn,...args){
 async function pull(){
   const all=await gs("obtenerTodo");
   elems=all.elementos; patios=all.patios; syncVer=all.version;
-  drawElems(); drawPatios();
+  if(all.catalogo&&all.catalogo.length){ catalog=all.catalogo; fillCatalog(); }
+  if(selId&&!elems.some(e=>e.id===selId)) selId=null;
+  redraw();
 }
 async function poll(){
   if(!SHARED||pending) return;
@@ -673,20 +717,22 @@ const fmt=v=>v.toFixed(2);
 // ---------- tools ----------
 let tool="nav";
 const helps={
-  nav:"Arrastrá para girar, clic derecho o dos dedos para mover, rueda para zoom.",
+  nav:"Arrastrá para girar, clic derecho o dos dedos para mover, rueda para zoom. Clic en un elemento para editarlo.",
   med:"Clic en dos puntos para medir. <em>Esc</em> cancela.",
-  pat:"Clic en cada esquina del patio. <em>Doble clic</em> o <em>Enter</em> cierra el patio y le ponés nombre. <em>Esc</em> cancela, <em>Retroceso</em> quita el último punto.",
+  pat:"Clic en cada esquina de la zona. <em>Doble clic</em> o <em>Enter</em> la cierra y le ponés nombre y área (A, B o C). <em>Esc</em> cancela, <em>Retroceso</em> quita el último punto.",
   el:"Clic en el plano para colocar el elemento."
 };
-function setTool(t){ tool=t; for(const k of ["nav","med","pat","el"]) $("#t-"+k).setAttribute("aria-pressed",k===t);
-  $("#help").innerHTML=helps[t]; $("#sec-el").hidden=t!=="el"; clearDraft(); ghost.visible=t==="el"; }
+function setTool(t){ tool=t; moveId=null; for(const k of ["nav","med","pat","el"]) $("#t-"+k).setAttribute("aria-pressed",k===t);
+  $("#help").innerHTML=helps[t]; $("#sec-el").hidden=t!=="el"; clearDraft(); ghost.visible=false; if(t!=="nav") select(null); }
 $("#t-nav").onclick=()=>setTool("nav"); $("#t-med").onclick=()=>setTool("med"); $("#t-pat").onclick=()=>setTool("pat"); $("#t-el").onclick=()=>setTool("el");
 
-const COLORS=[0xf2b134,0x4cc2c4,0xe0645c,0x8fd16a,0xb48cf2,0xf28fc0,0x6aa8f2,0xd9d36a];
 let draft=[]; const draftLine=new THREE.Line(new THREE.BufferGeometry(),new THREE.LineBasicMaterial({color:0xf2b134})); draftLine.position.y=0.15; scene.add(draftLine);
 const hover=new THREE.Mesh(new THREE.SphereGeometry(0.6,12,8),new THREE.MeshBasicMaterial({color:0xf2b134})); hover.visible=false; scene.add(hover);
 function clearDraft(){ draft=[]; updDraft(); }
 function updDraft(cur){ const pts=draft.map(p=>W(p.x,p.y)); if(cur&&draft.length) pts.push(W(cur.x,cur.y)); draftLine.geometry.setFromPoints(pts); }
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const m2=v=>Math.round(v).toLocaleString("es-CR");
+const hex=c=>"#"+c.toString(16).padStart(6,"0");
 
 // measures
 let measures=store.get("hms_med",[]); const medGroup=new THREE.Group(); scene.add(medGroup);
@@ -699,60 +745,156 @@ function drawMeasures(){ medGroup.clear(); const ul=$("#med-list"); ul.innerHTML
   if(!measures.length) ul.innerHTML='<li class="empty" style="background:none;padding:0">Sin medidas todavía.</li>';
 }
 
-// patios
+// ---------- catálogo de piezas ----------
+// Tipos base: piezas de concreto y áreas genéricas (moldes, obsoletos, chatarra, basura) que solo ocupan largo × ancho.
+const GEN={molde:["Molde",0x3f78c2],obsoleto:["Obsoleto",0xe0823a],chatarra:["Chatarra",0x8b5a3a],basura:["Basura",0x6d7377]};
+const GEN_MAT=Object.fromEntries(Object.entries(GEN).map(([k,[,c]])=>[k,new THREE.MeshStandardMaterial({color:c,roughness:.85})]));
+const TIPOS={viga:"Viga techo","viga-p":"Viga puente",columna:"Columna",placa:"Placa",caja:"Caja prefabricada",tubo:"Tubo de concreto",barrera:"Barrera New Jersey",
+  molde:"Molde",obsoleto:"Obsoleto",chatarra:"Chatarra",basura:"Basura"};
+// medidas de placas según la reunión con Logística (2 dic); el espesor de 0.20 m y los apilamientos quedan por confirmar
+const CAT_BASE=[
+  ["viga","Viga techo",20,.6,1.2],["viga-p","Viga puente",15,.8,1.6],["columna","Columna",9,.6,.6],
+  ["placa","Placa 3.00 × 3.00",3,3,.2],["placa","Placa 2.70 × 2.70",2.7,2.7,.2],["placa","Placa 2.40 × 2.40",2.4,2.4,.2],["placa","Placa 3.10 × 3.00",3.1,3,.2],
+  ["caja","Caja prefabricada",2.5,2.5,2],["tubo","Tubo de concreto",2.5,1.2,1.2],["barrera","Barrera New Jersey",2,.6,.8],
+  ["molde","Molde (área genérica)",6,2,1.5],["obsoleto","Obsoletos (área genérica)",6,2,1.5],["chatarra","Chatarra (área genérica)",6,2,1],["basura","Basura (área genérica)",4,2,1]
+].map(([tipo,name,l,w,h],i)=>({id:"base-"+i,tipo,name,l,w,h,max:null,notas:""}));
+let catalog=SHARED?CAT_BASE.slice():(store.get("hms_cat",null)||CAT_BASE.slice());
+const catByName=n=>catalog.find(c=>c.name===n);
+function fillCatalog(){ const sel=$("#el-cat"), prev=sel.value; sel.innerHTML="";
+  const groups=[["Piezas",c=>!GEN[c.tipo]],["Moldes, obsoletos y chatarra",c=>!!GEN[c.tipo]]];
+  for(const [lab,f] of groups){ const og=document.createElement("optgroup"); og.label=lab;
+    catalog.filter(f).forEach(c=>{ const o=document.createElement("option"); o.value=c.id; o.textContent=`${c.name} · ${c.l}×${c.w} m`; og.append(o); }); sel.append(og); }
+  if(prev&&catalog.some(c=>c.id===prev)) sel.value=prev; else { sel.value=catalog[0]?.id; applyCat(); } }
+function applyCat(){ const c=catalog.find(c=>c.id===$("#el-cat").value); if(!c) return;
+  $("#el-l").value=c.l; $("#el-w").value=c.w; $("#el-h").value=c.h; $("#el-name").value=c.name; $("#el-q").value=1; showMax(); updGhost(); }
+function showMax(){ const c=catalog.find(c=>c.id===$("#el-cat").value), q=+$("#el-q").value||1;
+  $("#el-max").innerHTML=!c?"":c.max?(q>c.max?`<span class="warn">Pasa el máximo de ${c.max} por pila para esta pieza.</span>`:`Se apilan hasta ${c.max}.`):(GEN[c.tipo]?"Área genérica: cuenta su largo × ancho como ocupado.":"Apilamiento máximo sin definir (se pone en la pestaña Catalogo de la hoja)."); }
+$("#el-cat").onchange=applyCat;
+for(const id of ["#el-l","#el-w","#el-h","#el-q","#el-rot"]) $(id).oninput=()=>{ elRot=+$("#el-rot").value||0; showMax(); updGhost(); };
+$("#el-rot90").onclick=()=>{ elRot=(elRot+90)%360; $("#el-rot").value=elRot; updGhost(); };
+$("#cat-save").onclick=()=>{ const base=catalog.find(c=>c.id===$("#el-cat").value); const name=$("#el-name").value.trim()||"Pieza";
+  const ex=catByName(name); const c={id:ex?ex.id:newId(),tipo:base?base.tipo:"caja",name,l:+$("#el-l").value||1,w:+$("#el-w").value||1,h:+$("#el-h").value||1,max:ex?ex.max:(base&&base.name===name?base.max:null),notas:ex?ex.notas:""};
+  if(ex) Object.assign(ex,c); else catalog.push(c); if(!SHARED) store.set("hms_cat",catalog); fillCatalog(); $("#el-cat").value=c.id; toast(ex?"Pieza actualizada en el catálogo":"Pieza agregada al catálogo"); push("guardarPieza",c,autor()); };
+
+// ---------- zonas (patios) con área A/B/C ----------
+const AREAS=["A","B","C"]; const AREA_COL={A:0xe89a12,B:0x1f8f91,C:0x8a63d2,"":0x8c969c};
 let patios=SHARED?[]:store.get("hms_patios",[]).map(p=>p.id?p:{...p,id:newId()});
 const savePatiosLocal=()=>{ if(!SHARED) store.set("hms_patios",patios); };
 function whoLine(li,o){ if(!o.autor&&!o.fecha) return; const s=document.createElement("span"); s.className="who";
   s.textContent=[o.autor,o.fecha&&new Date(o.fecha).toLocaleString("es-CR",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"})].filter(Boolean).join(" · "); li.querySelector(".t").append(s); } const patGroup=new THREE.Group(); scene.add(patGroup);
 function area(p){ let a=0; for(let i=0;i<p.length;i++){const q=p[i],r=p[(i+1)%p.length]; a+=q[0]*r[1]-r[0]*q[1];} return Math.abs(a/2); }
+const foot=e=>e.l*e.w; // una pila ocupa el piso una sola vez
+// m² ocupados en una zona, separados en piezas y cada tipo genérico; cuenta lo que tiene el centro adentro
+function occupancy(pt){ const o={piezas:0,molde:0,obsoleto:0,chatarra:0,basura:0,n:0};
+  for(const e of elems){ if(!inPoly(e.x,e.y,pt.pts)) continue; o.n+=(e.n||1); o[GEN[e.tipo]?e.tipo:"piezas"]+=foot(e); }
+  o.total=area(pt.pts); o.ocup=Math.min(o.total,o.piezas+o.molde+o.obsoleto+o.chatarra+o.basura); o.libre=o.total-o.ocup; o.pct=o.total?o.ocup/o.total*100:0; return o; }
 function drawPatios(){ patGroup.clear(); const ul=$("#pat-list"); ul.innerHTML="";
-  patios.forEach((pt,i)=>{ const col=COLORS[i%COLORS.length];
+  patios.forEach((pt,i)=>{ const col=AREA_COL[pt.area||""]; const o=occupancy(pt);
     const sh=new THREE.Shape(pt.pts.map(p=>new THREE.Vector2(p[0],p[1])));
     const mesh=new THREE.Mesh(new THREE.ShapeGeometry(sh),new THREE.MeshBasicMaterial({color:col,transparent:true,opacity:0.22,side:THREE.DoubleSide,depthWrite:false}));
     mesh.rotation.x=-Math.PI/2; mesh.position.y=0.08; patGroup.add(mesh);
     const ol=new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(pt.pts.map(p=>W(p[0],p[1],0.12))),new THREE.LineBasicMaterial({color:col})); patGroup.add(ol);
     const cx=pt.pts.reduce((s,p)=>s+p[0],0)/pt.pts.length, cy=pt.pts.reduce((s,p)=>s+p[1],0)/pt.pts.length;
-    const t=textMesh(pt.name,3,0); t.position.copy(W(cx,cy,0.3)); t.geometry.center(); patGroup.add(t);
-    const xs=pt.pts.map(p=>p[0]), ys=pt.pts.map(p=>p[1]);
-    const li=document.createElement("li"); li.innerHTML=`<span class="sw" style="background:#${col.toString(16).padStart(6,"0")}"></span><span class="t"><b></b><span>${area(pt.pts).toFixed(0)} m² · caja ${(Math.max(...xs)-Math.min(...xs)).toFixed(1)}×${(Math.max(...ys)-Math.min(...ys)).toFixed(1)} m</span></span>`;
+    const t=textMesh(`${pt.area?pt.area+" · ":""}${pt.name}`,2.2,0); t.position.copy(W(cx,cy+1.6,0.3)); t.geometry.center(); patGroup.add(t);
+    const t2=textMesh(`${m2(o.total)} m² · ${o.pct.toFixed(0)}% ocupado · ${m2(o.libre)} m² libres`,1.5,0); t2.position.copy(W(cx,cy-1.8,0.3)); t2.geometry.center(); patGroup.add(t2);
+    const li=document.createElement("li"); li.innerHTML=`<span class="sw" style="background:${hex(col)}"></span><span class="t"><b></b><span>${m2(o.total)} m² · ocupado ${m2(o.ocup)} · libre ${m2(o.libre)}</span><span class="bar"><i style="width:${Math.min(100,o.pct).toFixed(1)}%" class="${o.pct>85?"hi":""}"></i></span></span>`;
     li.querySelector("b").textContent=pt.name; whoLine(li,pt);
-    const del=document.createElement("button"); del.className="small danger"; del.textContent="Quitar"; del.onclick=()=>{const [p]=patios.splice(i,1);savePatiosLocal();drawPatios(); push("borrarPatio",p.id);}; li.append(del); ul.append(li); });
-  if(!patios.length) ul.innerHTML='<li class="empty" style="background:none;padding:0">Usá “Marcar patio” y hacé clic en las esquinas de cada patio.</li>';
+    const sel=document.createElement("select"); sel.setAttribute("aria-label","Área de "+pt.name); sel.innerHTML=`<option value="">—</option>`+AREAS.map(a=>`<option>${a}</option>`).join(""); sel.value=pt.area||"";
+    sel.onchange=()=>{ pt.area=sel.value; pt.autor=autor(); pt.fecha=new Date().toISOString(); savePatiosLocal(); redraw(); push("guardarPatio",pt,autor()); };
+    const del=document.createElement("button"); del.className="small danger"; del.textContent="Quitar"; del.onclick=()=>{ if(!confirmDel(del)) return; const [p]=patios.splice(i,1);savePatiosLocal();redraw(); push("borrarPatio",p.id);}; li.append(sel,del); ul.append(li); });
+  if(!patios.length) ul.innerHTML='<li class="empty" style="background:none;padding:0">Usá “Marcar zona” y hacé clic en las esquinas de cada zona de almacenaje.</li>';
 }
+// un segundo clic confirma (evita borrar por accidente en la tablet)
+function confirmDel(b){ if(b.dataset.arm) return true; b.dataset.arm=1; b.textContent="¿Seguro?"; setTimeout(()=>{ delete b.dataset.arm; b.textContent="Quitar"; },2500); return false; }
+function drawSummary(){ const rows={A:null,B:null,C:null,"":null}; const z=()=>({zonas:0,total:0,ocup:0,libre:0,piezas:0,molde:0,obsoleto:0,chatarra:0,basura:0});
+  for(const k in rows) rows[k]=z(); const tot=z();
+  for(const pt of patios){ const o=occupancy(pt); for(const r of [rows[pt.area||""],tot]){ r.zonas++; for(const k of ["total","ocup","libre","piezas","molde","obsoleto","chatarra","basura"]) r[k]+=o[k]; } }
+  const pct=r=>r.total?(r.ocup/r.total*100).toFixed(0)+"%":"—";
+  const tr=(lab,r,cls="")=>`<tr class="${cls}"><td>${lab}</td><td>${m2(r.total)}</td><td>${m2(r.ocup)}</td><td>${m2(r.libre)}</td><td>${pct(r)}</td></tr>`;
+  let h=`<tr><th>Área</th><th>m²</th><th>Ocupado</th><th>Libre</th><th>%</th></tr>`;
+  for(const a of AREAS) h+=tr(`<span class="tag" style="background:${hex(AREA_COL[a])}">${a}</span>${rows[a].zonas} zona${rows[a].zonas===1?"":"s"}`,rows[a]);
+  if(rows[""].zonas) h+=tr(`Sin área (${rows[""].zonas})`,rows[""]);
+  h+=tr("Total",tot,"tot"); $("#sum").innerHTML=h;
+  const outside=elems.filter(e=>!patios.some(p=>inPoly(e.x,e.y,p.pts))).length;
+  const parts=[["piezas",tot.piezas],["moldes",tot.molde],["obsoletos",tot.obsoleto],["chatarra",tot.chatarra],["basura",tot.basura]].filter(([,v])=>v>0).map(([k,v])=>`${k} ${m2(v)} m²`);
+  $("#sum-det").innerHTML=!patios.length?"Marcá las zonas de almacenaje para ver los m².":
+    (parts.length?"De lo ocupado: "+parts.join(" · ")+". ":"Todavía no hay nada colocado dentro de las zonas. ")+(outside?`<br>${outside} elemento${outside===1?"":"s"} fuera de toda zona.`:"")+"<br>Ocupado = largo × ancho de lo que tiene su centro en la zona; una pila cuenta una vez.";
+}
+$("#sum-copy").onclick=()=>{ const head=["Área","Zona","m² total","m² piezas","m² moldes","m² obsoletos","m² chatarra","m² basura","m² ocupado","m² libre","% ocupado"];
+  const lines=[head.join("\t")]; for(const pt of [...patios].sort((a,b)=>(a.area||"Z").localeCompare(b.area||"Z")||a.name.localeCompare(b.name))){ const o=occupancy(pt);
+    lines.push([pt.area||"",pt.name,...[o.total,o.piezas,o.molde,o.obsoleto,o.chatarra,o.basura,o.ocup,o.libre].map(v=>v.toFixed(1)),o.pct.toFixed(1)].join("\t")); }
+  copyText(lines.join("\n"),"Copiado. Pegalo en Excel o en la hoja."); };
+async function copyText(txt,msg){ try{ await navigator.clipboard.writeText(txt); toast(msg); }catch{ const ta=document.createElement("textarea"); ta.value=txt; document.body.append(ta); ta.select(); toast("Seleccioné el texto: copialo con Ctrl+C."); setTimeout(()=>ta.remove(),8000);} }
 let naming=null;
-function closePatio(){ if(draft.length<3){ toast("Un patio necesita al menos 3 esquinas."); return; }
+function closePatio(){ if(draft.length<3){ toast("Una zona necesita al menos 3 esquinas."); return; }
   const pts=draft.map(p=>[+fmt(p.x),+fmt(p.y)]); clearDraft();
-  const li=document.createElement("li"); li.innerHTML='<span class="t"></span>'; const inp=document.createElement("input"); inp.type="text"; inp.id="pat-name"; inp.value="Patio "+(patios.length+1);
+  const li=document.createElement("li"); li.innerHTML='<span class="t"></span>'; const inp=document.createElement("input"); inp.type="text"; inp.id="pat-name"; inp.value="Zona "+(patios.length+1); inp.setAttribute("aria-label","Nombre de la zona");
+  const sel=document.createElement("select"); sel.setAttribute("aria-label","Área"); sel.innerHTML=`<option value="">Área —</option>`+AREAS.map(a=>`<option value="${a}">Área ${a}</option>`).join("");
   const ok=document.createElement("button"); ok.className="small"; ok.textContent="Guardar";
-  const save=()=>{ const p={id:newId(),name:inp.value.trim()||("Patio "+(patios.length+1)),pts,autor:autor(),fecha:new Date().toISOString()}; patios.push(p); savePatiosLocal(); drawPatios(); toast("Patio guardado"); push("guardarPatio",p,autor()); };
+  const save=()=>{ const p={id:newId(),name:inp.value.trim()||("Zona "+(patios.length+1)),area:sel.value,pts,autor:autor(),fecha:new Date().toISOString()}; patios.push(p); savePatiosLocal(); redraw(); toast(`Zona guardada: ${m2(area(pts))} m²`); push("guardarPatio",p,autor()); };
   ok.onclick=save; inp.onkeydown=e=>{ if(e.key==="Enter"){ e.stopPropagation(); save(); } };
-  li.querySelector(".t").append(inp); li.append(ok); $("#pat-list").prepend(li); inp.focus(); inp.select();
+  li.querySelector(".t").append(inp,sel); li.append(ok); $("#pat-list").prepend(li); inp.focus(); inp.select();
 }
-$("#pat-copy").onclick=async()=>{ const txt=JSON.stringify(patios.map(p=>({nombre:p.name,area_m2:+area(p.pts).toFixed(1),puntos_m:p.pts}))); try{ await navigator.clipboard.writeText(txt); toast("Copiado. Pegámelo en el chat."); }catch{ const ta=document.createElement("textarea"); ta.value=txt; document.body.append(ta); ta.select(); toast("Seleccioné el texto: copialo con Ctrl+C."); setTimeout(()=>ta.remove(),8000);} };
+$("#pat-copy").onclick=()=>copyText(JSON.stringify(patios.map(p=>({nombre:p.name,area:p.area||"",area_m2:+area(p.pts).toFixed(1),puntos_m:p.pts}))),"Copiado. Pegámelo en el chat.");
 
-// elements
-let elems=SHARED?[]:store.get("hms_elems",[]).map(e=>e.id?e:{...e,id:newId()});
-const saveElemsLocal=()=>{ if(!SHARED) store.set("hms_elems",elems); }; const elGroup=new THREE.Group(); scene.add(elGroup); let elRot=0;
+// ---------- elementos: pilas, proyecto, filtro ----------
+let elems=SHARED?[]:store.get("hms_elems",[]).map(e=>({n:1,proj:"",...e,id:e.id||newId()}));
+const saveElemsLocal=()=>{ if(!SHARED) store.set("hms_elems",elems); }; const elGroup=new THREE.Group(); scene.add(elGroup); let elRot=0, selId=null, moveId=null;
 const ghost=new THREE.Mesh(new THREE.BoxGeometry(1,1,1),new THREE.MeshStandardMaterial({color:0xf2b134,transparent:true,opacity:0.5})); ghost.visible=false; scene.add(ghost);
-const dims=()=>({l:+$("#el-l").value||1,w:+$("#el-w").value||1,h:+$("#el-h").value||1,tipo:$("#el-t").value});
-const PRESETS={viga:["Viga techo",20,.6,1.2],"viga-p":["Viga puente",15,.8,1.6],columna:["Columna",9,.6,.6],caja:["Caja prefabricada",2.5,2.5,2],tubo:["Tubo de concreto",2.5,1.2,1.2],barrera:["Barrera New Jersey",2,.6,.8]};
-$("#el-t").onchange=e=>{ const p=PRESETS[e.target.value]; $("#el-n").value=p[0]; $("#el-l").value=p[1]; $("#el-w").value=p[2]; $("#el-h").value=p[3]; };
-const CYL=new THREE.CylinderGeometry(.5,.5,1,28,1,true); CYL.rotateX(Math.PI/2); // axis along z, unit size
-function elemMesh(e){ let m;
-  if(e.tipo==="tubo"){ m=new THREE.Group(); const outer=new THREE.Mesh(new THREE.CylinderGeometry(.5,.5,1,28),CONC); outer.rotation.z=Math.PI/2; m.add(outer);
-    const hole=new THREE.Mesh(new THREE.CylinderGeometry(.4,.4,1.01,24),CONC_D); hole.rotation.z=Math.PI/2; m.add(hole);
-    m.scale.set(e.l,e.h,e.w); m.position.copy(W(e.x,e.y,e.h/2)); }
-  else if(e.tipo==="barrera"){ m=new THREE.Mesh(JERSEY,YEL); m.scale.set(e.w/.6,e.h/.8,e.l); m.position.copy(W(e.x,e.y)); m.rotation.y=Math.PI/2; const w=new THREE.Group(); w.add(m); m=w; m.position.set(0,0,0); m.children[0].position.copy(W(e.x,e.y)); }
-  else { m=new THREE.Mesh(new THREE.BoxGeometry(1,1,1),e.tipo==="caja"?WALLW:CONC); m.scale.set(e.l,e.h,e.w); m.position.copy(W(e.x,e.y,e.h/2)); m.add(new THREE.LineSegments(new THREE.EdgesGeometry(m.geometry),EDGE)); }
-  if(e.tipo==="barrera"){ m.children[0].rotation.y=Math.PI/2+e.rot*Math.PI/180; } else m.rotation.y=e.rot*Math.PI/180;
-  m.traverse(o=>{ if(o.isMesh){ o.castShadow=true; o.receiveShadow=true; } }); return m; }
-function placeBox(m,e){ const {l,w,h}=e; m.scale.set(l,h,w); m.position.copy(W(e.x,e.y,h/2)); m.rotation.y=e.rot*Math.PI/180; }
-function drawElems(){ elGroup.clear(); const ul=$("#el-list"); ul.innerHTML="";
-  elems.forEach((e,i)=>{ elGroup.add(elemMesh(e));
-    const li=document.createElement("li"); li.innerHTML=`<span class="sw" style="background:#b9c3c9"></span><span class="t"><b></b><span>${e.l}×${e.w}×${e.h} m · ${e.rot}°</span></span>`; li.querySelector("b").textContent=e.name; whoLine(li,e);
-    const del=document.createElement("button"); del.className="small danger"; del.textContent="Quitar"; del.onclick=()=>{const [x]=elems.splice(i,1);saveElemsLocal();drawElems(); push("borrarElemento",x.id);}; li.append(del); ul.append(li); });
-  if(!elems.length) ul.innerHTML='<li class="empty" style="background:none;padding:0">Usá “Colocar elemento” para probar una pieza.</li>';
+const dims=()=>{ const c=catalog.find(c=>c.id===$("#el-cat").value); return {l:+$("#el-l").value||1,w:+$("#el-w").value||1,h:+$("#el-h").value||1,n:Math.max(1,Math.min(40,Math.round(+$("#el-q").value||1))),tipo:c?c.tipo:"caja"}; };
+function updGhost(p){ if(p) ghost.userData.p=p; const q=ghost.userData.p; if(!q) return; const d=moveId?elems.find(e=>e.id===moveId):dims(); if(!d) return; const H=d.h*(d.n||1);
+  ghost.scale.set(d.l,H,d.w); ghost.position.copy(W(q.x,q.y,H/2)); ghost.rotation.y=(moveId?d.rot:elRot)*Math.PI/180; }
+const FADE=new THREE.MeshStandardMaterial({color:0xc9cfd2,transparent:true,opacity:.18,depthWrite:false});
+const PCOL=[0xe0645c,0x4c9fd6,0x6dbb5c,0xb48cf2,0xf2a33c,0x2fb3a5,0xd96aa8,0x8a8f3c,0x5c6bd6,0xc98a5a];
+const projMats={}; const projs=()=>[...new Set(elems.map(e=>(e.proj||"").trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b));
+function projMat(p){ if(!projMats[p]){ const i=projs().indexOf(p); projMats[p]=new THREE.MeshStandardMaterial({color:PCOL[(i<0?Object.keys(projMats).length:i)%PCOL.length],roughness:.8}); } return projMats[p]; }
+function matFor(e){ const f=$("#f-proj").value; if(f && (e.proj||"")!==f) return FADE; if($("#f-col").value==="proj") return e.proj?projMat(e.proj):CONC; return GEN_MAT[e.tipo]||(e.tipo==="caja"?WALLW:e.tipo==="barrera"?YEL:CONC); }
+const CYLG=new THREE.CylinderGeometry(.5,.5,1,28); CYLG.rotateZ(Math.PI/2); const HOLEG=new THREE.CylinderGeometry(.4,.4,1.01,24); HOLEG.rotateZ(Math.PI/2);
+const BOXG=new THREE.BoxGeometry(1,1,1), BOXE=new THREE.EdgesGeometry(BOXG);
+// una unidad con la base en y=0, largo en x y ancho en z
+function unitMesh(e,mat){ const g=new THREE.Group();
+  if(e.tipo==="tubo"){ const o=new THREE.Mesh(CYLG,mat); o.scale.set(e.l,e.h,e.w); o.position.y=e.h/2; g.add(o); if(mat!==FADE){ const h=new THREE.Mesh(HOLEG,CONC_D); h.scale.copy(o.scale); h.position.y=e.h/2; g.add(h);} }
+  else if(e.tipo==="barrera"){ const m=new THREE.Mesh(JERSEY,mat); m.scale.set(e.w/.6,e.h/.8,e.l); m.rotation.y=Math.PI/2; g.add(m); }
+  else { const m=new THREE.Mesh(BOXG,mat); m.scale.set(e.l,e.h,e.w); m.position.y=e.h/2; if(mat!==FADE) m.add(new THREE.LineSegments(BOXE,EDGE)); g.add(m); }
+  return g; }
+function elemMesh(e){ const g=new THREE.Group(), mat=matFor(e), n=e.n||1;
+  for(let k=0;k<n;k++){ const u=unitMesh(e,mat); u.position.y=k*e.h; g.add(u); }
+  const c=catByName(e.name); const over=c&&c.max&&n>c.max;
+  if(e.id===selId||over){ const H=e.h*n; const b=new THREE.LineSegments(BOXE,new THREE.LineBasicMaterial({color:over?0xc2413a:0xe89a12})); b.scale.set(e.l+.3,H+.3,e.w+.3); b.position.y=H/2; g.add(b); }
+  g.position.copy(W(e.x,e.y,0)); g.rotation.y=(e.rot||0)*Math.PI/180; g.userData.id=e.id;
+  g.traverse(o=>{ if(o.isMesh){ o.castShadow=mat!==FADE; o.receiveShadow=true; } }); return g; }
+function fillProjects(){ const ps=projs(), f=$("#f-proj"), cur=f.value;
+  f.innerHTML='<option value="">Todos</option>'+ps.map(p=>`<option>${esc(p)}</option>`).join(""); f.value=ps.includes(cur)?cur:"";
+  $("#proj-list").innerHTML=ps.map(p=>`<option value="${esc(p)}"></option>`).join(""); for(const k in projMats) delete projMats[k]; }
+function drawElems(){ fillProjects(); elGroup.clear(); const ul=$("#el-list"); ul.innerHTML=""; const f=$("#f-proj").value;
+  elems.forEach(e=>{ elGroup.add(elemMesh(e)); if(f&&(e.proj||"")!==f) return;
+    const n=e.n||1, c=catByName(e.name), over=c&&c.max&&n>c.max; const col=$("#f-col").value==="proj"&&e.proj?projMat(e.proj).color.getHex():GEN[e.tipo]?GEN[e.tipo][1]:0xb9c3c9;
+    const li=document.createElement("li"); li.className="clickable"+(e.id===selId?" sel":""); li.innerHTML=`<span class="sw" style="background:${hex(col)}"></span><span class="t"><b></b><span>${e.l}×${e.w}×${e.h} m${n>1?` · pila de ${n}`:""}${over?` <span class="warn">(máx ${c.max})</span>`:""}</span><span class="who proj"></span></span>`;
+    li.querySelector("b").textContent=e.name; li.querySelector(".proj").textContent=e.proj?"Proyecto: "+e.proj:""; whoLine(li,e);
+    li.onclick=()=>{ select(e.id); const p=W(e.x,e.y); goalT=p.clone(); goalD=Math.min(camera.position.distanceTo(controls.target),distFor(60)); };
+    ul.append(li); });
+  if(!elems.length) ul.innerHTML='<li class="empty" style="background:none;padding:0">Usá “Colocar elemento” para poner una pieza, un molde o chatarra.</li>';
+  else if(!ul.children.length) ul.innerHTML='<li class="empty" style="background:none;padding:0">Ningún elemento de ese proyecto.</li>';
 }
+$("#f-proj").onchange=redraw; $("#f-col").onchange=redraw;
+function redraw(){ drawElems(); drawPatios(); drawSummary(); showSel(); }
+// edición del elemento seleccionado
+const selEl=()=>elems.find(e=>e.id===selId);
+function select(id){ selId=id; moveId=null; ghost.visible=false; drawElems(); showSel(); }
+function showSel(){ const e=selEl(); $("#sec-sel").hidden=!e; if(!e) return;
+  for(const [k,v] of [["#s-name",e.name],["#s-proj",e.proj||""],["#s-q",e.n||1],["#s-rot",e.rot||0]]) if(document.activeElement!==$(k)) $(k).value=v;
+  const c=catByName(e.name); $("#s-info").innerHTML=`${TIPOS[e.tipo]||e.tipo} · ${e.l}×${e.w}×${e.h} m · en (${fmt(e.x)}, ${fmt(e.y)})`+(c&&c.max?`<br>Se apilan hasta ${c.max}.`:"")+(c&&c.max&&(e.n||1)>c.max?' <span class="warn">Esta pila pasa el máximo.</span>':""); }
+function saveSel(){ const e=selEl(); if(!e) return; e.autor=autor(); e.fecha=new Date().toISOString(); saveElemsLocal(); redraw(); push("guardarElemento",e,autor()); }
+$("#s-name").onchange=e=>{ selEl().name=e.target.value.trim()||"Elemento"; saveSel(); };
+$("#s-proj").onchange=e=>{ selEl().proj=e.target.value.trim(); saveSel(); };
+$("#s-q").onchange=e=>{ selEl().n=Math.max(1,Math.min(40,Math.round(+e.target.value||1))); saveSel(); };
+$("#s-rot").onchange=e=>{ selEl().rot=((Math.round(+e.target.value||0)%360)+360)%360; saveSel(); };
+$("#s-move").onclick=()=>{ if(!selEl()) return; moveId=selId; ghost.visible=true; toast("Clic en el nuevo lugar. Esc cancela."); };
+$("#s-dup").onclick=()=>{ const e=selEl(); if(!e) return; const d={...e,id:newId(),x:+fmt(e.x+e.w+1),autor:autor(),fecha:new Date().toISOString()}; elems.push(d); saveElemsLocal(); select(d.id); redraw(); push("guardarElemento",d,autor()); };
+$("#s-del").onclick=e=>{ if(!confirmDel(e.currentTarget)) return; const i=elems.findIndex(x=>x.id===selId); if(i<0) return; const [x]=elems.splice(i,1); selId=null; saveElemsLocal(); redraw(); push("borrarElemento",x.id); };
+$("#s-close").onclick=()=>select(null);
+const pickEl=ev=>{ const r=renderer.domElement.getBoundingClientRect(); ndc.set((ev.clientX-r.left)/r.width*2-1,-(ev.clientY-r.top)/r.height*2+1); ray.setFromCamera(ndc,camera);
+  const hit=ray.intersectObjects(elGroup.children,true).find(h=>h.object.isMesh); let o=hit&&hit.object; while(o&&!o.userData.id) o=o.parent; return o?o.userData.id:null; };
 
 // pointer handling (click = press+release without drag)
 let down=null;
@@ -760,22 +902,24 @@ renderer.domElement.addEventListener("pointerdown",e=>{ down={x:e.clientX,y:e.cl
 renderer.domElement.addEventListener("pointermove",e=>{ const p=pick(e); if(!p) return; $("#cur").textContent=`x ${fmt(p.x)} · y ${fmt(p.y)} m`;
   hover.visible=tool==="med"||tool==="pat"; hover.position.copy(W(p.x,p.y,0.2));
   if((tool==="med"||tool==="pat")&&draft.length){ updDraft(p); const last=draft[draft.length-1]; $("#cur").textContent+=`  ·  tramo ${fmt(Math.hypot(p.x-last.x,p.y-last.y))} m`; }
-  if(tool==="el"){ const d=dims(); placeBox(ghost,{...d,x:p.x,y:p.y,rot:elRot}); }
+  if(tool==="el"||moveId){ ghost.visible=true; updGhost(p); }
 });
 renderer.domElement.addEventListener("pointerup",e=>{ if(!down||Math.hypot(e.clientX-down.x,e.clientY-down.y)>5||e.button!==0) return; const p=pick(e); if(!p) return;
-  if(tool==="med"){ draft.push(p); if(draft.length===2){ measures.push([+fmt(draft[0].x),+fmt(draft[0].y),+fmt(draft[1].x),+fmt(draft[1].y)]); store.set("hms_med",measures); clearDraft(); drawMeasures(); } else updDraft(p); }
+  if(moveId){ const el=elems.find(x=>x.id===moveId); moveId=null; ghost.visible=false; if(el){ el.x=+fmt(p.x); el.y=+fmt(p.y); saveSel(); toast("Elemento movido"); } return; }
+  if(tool==="nav"){ const id=pickEl(e); if(id||selId) select(id); }
+  else if(tool==="med"){ draft.push(p); if(draft.length===2){ measures.push([+fmt(draft[0].x),+fmt(draft[0].y),+fmt(draft[1].x),+fmt(draft[1].y)]); store.set("hms_med",measures); clearDraft(); drawMeasures(); } else updDraft(p); }
   else if(tool==="pat"){ draft.push(p); updDraft(p); }
-  else if(tool==="el"){ const d=dims(); const e={id:newId(),name:$("#el-n").value||"Elemento",...d,x:+fmt(p.x),y:+fmt(p.y),rot:elRot,autor:autor(),fecha:new Date().toISOString()}; elems.push(e); saveElemsLocal(); drawElems(); push("guardarElemento",e,autor()); }
+  else if(tool==="el"){ const d=dims(); const el={id:newId(),name:$("#el-name").value.trim()||"Elemento",...d,proj:$("#el-proj").value.trim(),x:+fmt(p.x),y:+fmt(p.y),rot:elRot,autor:autor(),fecha:new Date().toISOString()}; elems.push(el); saveElemsLocal(); redraw(); push("guardarElemento",el,autor()); }
 });
 renderer.domElement.addEventListener("dblclick",()=>{ if(tool==="pat"){ draft.pop(); closePatio(); } });
-addEventListener("keydown",e=>{ if(e.target.tagName==="INPUT") return;
-  if(e.key==="Escape") clearDraft();
+addEventListener("keydown",e=>{ if(e.target.tagName==="INPUT"||e.target.tagName==="SELECT") return;
+  if(e.key==="Escape"){ clearDraft(); if(moveId){ moveId=null; ghost.visible=false; } }
   if(e.key==="Enter"&&tool==="pat") closePatio();
   if(e.key==="Backspace"&&draft.length){ draft.pop(); updDraft(); }
-  if(tool==="el"){ if(e.key==="r"||e.key==="R") elRot=(elRot+90)%360; if(e.key==="q") elRot=(elRot+15)%360; if(e.key==="e") elRot=(elRot+345)%360; }
+  if(tool==="el"){ if(e.key==="r"||e.key==="R") elRot=(elRot+90)%360; if(e.key==="q") elRot=(elRot+15)%360; if(e.key==="e") elRot=(elRot+345)%360; $("#el-rot").value=elRot; updGhost(); }
 });
 
-drawMeasures(); drawPatios(); drawElems();
+fillCatalog(); drawMeasures(); redraw();
 if(SHARED){ syncState("busy","Conectando con la hoja…"); pull().then(()=>syncState("ok","Al día · "+hhmm(Date.now()))).catch(err=>syncState("err","No se pudo leer la hoja: "+(err&&err.message||err)));
   setInterval(poll,POLL_MS); addEventListener("focus",poll); }
 loadPlan().catch(err=>{ $("#loading").textContent="No se pudo cargar el plano: "+err.message; });

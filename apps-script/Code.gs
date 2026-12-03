@@ -6,14 +6,31 @@
  * cualquier persona coloque. Todos ven los cambios de los demás en pocos segundos.
  *
  * Pestañas que crea solo (si no existen):
- *   Elementos: id | nombre | tipo | largo_m | ancho_m | alto_m | x_m | y_m | rot_grados | autor | actualizado
- *   Patios:    id | nombre | puntos_json | area_m2 | autor | actualizado
+ *   Elementos: id | nombre | tipo | largo_m | ancho_m | alto_m | x_m | y_m | rot_grados | autor | actualizado | proyecto | cantidad_pila
+ *   Patios:    id | nombre | puntos_json | area_m2 | autor | actualizado | area_abc
+ *   Catalogo:  id | tipo | nombre | largo_m | ancho_m | alto_m | apilable_max | notas | autor | actualizado
+ *
+ * Las columnas nuevas siempre van al final, así una hoja vieja se actualiza sola sin mover datos.
+ * El Catalogo se puede editar a mano en la hoja (por ejemplo, llenar apilable_max); la página lo lee al abrir.
+ * Tipos válidos en Catalogo.tipo: viga, viga-p, columna, placa, caja, tubo, barrera, molde, obsoleto, chatarra, basura.
  */
 
 var HOJAS = {
   Elementos: ['id', 'nombre', 'tipo', 'largo_m', 'ancho_m', 'alto_m', 'x_m', 'y_m', 'rot_grados', 'autor', 'actualizado'],
-  Patios: ['id', 'nombre', 'puntos_json', 'area_m2', 'autor', 'actualizado']
+  Patios: ['id', 'nombre', 'puntos_json', 'area_m2', 'autor', 'actualizado', 'area_abc'],
+  Catalogo: ['id', 'tipo', 'nombre', 'largo_m', 'ancho_m', 'alto_m', 'apilable_max', 'notas', 'autor', 'actualizado']
 };
+
+// Piezas con que arranca la pestaña Catalogo. Placas según la reunión con Logística (2 dic 2026);
+// el espesor de 0.20 m y los máximos de apilamiento quedan para que Logística los confirme en la hoja.
+var CATALOGO_BASE = [
+  ['viga', 'Viga techo', 20, 0.6, 1.2], ['viga-p', 'Viga puente', 15, 0.8, 1.6], ['columna', 'Columna', 9, 0.6, 0.6],
+  ['placa', 'Placa 3.00 × 3.00', 3, 3, 0.2], ['placa', 'Placa 2.70 × 2.70', 2.7, 2.7, 0.2],
+  ['placa', 'Placa 2.40 × 2.40', 2.4, 2.4, 0.2], ['placa', 'Placa 3.10 × 3.00', 3.1, 3, 0.2],
+  ['caja', 'Caja prefabricada', 2.5, 2.5, 2], ['tubo', 'Tubo de concreto', 2.5, 1.2, 1.2], ['barrera', 'Barrera New Jersey', 2, 0.6, 0.8],
+  ['molde', 'Molde (área genérica)', 6, 2, 1.5], ['obsoleto', 'Obsoletos (área genérica)', 6, 2, 1.5],
+  ['chatarra', 'Chatarra (área genérica)', 6, 2, 1], ['basura', 'Basura (área genérica)', 4, 2, 1]
+];
 
 /** Abre la página. */
 function doGet() {
@@ -26,6 +43,11 @@ function doGet() {
 /** Corré esta función una vez desde el editor para crear las pestañas y dar permisos. */
 function configurar() {
   Object.keys(HOJAS).forEach(hoja_);
+  var cat = hoja_('Catalogo');
+  if (cat.getLastRow() < 2) {
+    var filas = CATALOGO_BASE.map(function (c, i) { return ['base-' + i, c[0], c[1], c[2], c[3], c[4], '', '', 'configurar', new Date()]; });
+    cat.getRange(2, 1, filas.length, HOJAS.Catalogo.length).setValues(filas);
+  }
   version_(true);
 }
 
@@ -43,17 +65,26 @@ function obtenerTodo() {
       id: String(f.id), name: String(f.nombre), tipo: String(f.tipo),
       l: num_(f.largo_m), w: num_(f.ancho_m), h: num_(f.alto_m),
       x: num_(f.x_m), y: num_(f.y_m), rot: num_(f.rot_grados),
+      proj: String(f.proyecto || ''), n: Math.max(1, Math.round(num_(f.cantidad_pila) || 1)),
       autor: String(f.autor || ''), fecha: fecha_(f.actualizado)
+    };
+  });
+  var catalogo = filas_('Catalogo').map(function (f) {
+    var max = num_(f.apilable_max);
+    return {
+      id: String(f.id), tipo: String(f.tipo || 'caja'), name: String(f.nombre),
+      l: num_(f.largo_m) || 1, w: num_(f.ancho_m) || 1, h: num_(f.alto_m) || 1,
+      max: max > 0 ? max : null, notas: String(f.notas || '')
     };
   });
   var patios = [];
   filas_('Patios').forEach(function (f) {
     try {
       patios.push({ id: String(f.id), name: String(f.nombre), pts: JSON.parse(f.puntos_json),
-        autor: String(f.autor || ''), fecha: fecha_(f.actualizado) });
+        area: String(f.area_abc || '').toUpperCase(), autor: String(f.autor || ''), fecha: fecha_(f.actualizado) });
     } catch (e) { /* fila dañada a mano: se ignora */ }
   });
-  return { version: version_(), elementos: elementos, patios: patios };
+  return { version: version_(), elementos: elementos, patios: patios, catalogo: catalogo };
 }
 
 /** Crea o actualiza un elemento (por id). */
@@ -63,7 +94,7 @@ function guardarElemento(e, autor) {
     escribirFila_('Elementos', e.id, [
       e.id, e.name || 'Elemento', e.tipo || 'caja',
       num_(e.l), num_(e.w), num_(e.h), num_(e.x), num_(e.y), num_(e.rot),
-      autorDe_(autor), new Date()
+      autorDe_(autor), new Date(), String(e.proj || '').slice(0, 80), Math.max(1, Math.round(num_(e.n) || 1))
     ]);
   });
 }
@@ -73,8 +104,19 @@ function guardarPatio(p, autor) {
   return conCandado_(function () {
     if (!p || !p.id || !p.pts || p.pts.length < 3) throw new Error('Patio inválido');
     escribirFila_('Patios', p.id, [
-      p.id, p.name || 'Patio', JSON.stringify(p.pts), Math.round(area_(p.pts) * 10) / 10,
-      autorDe_(autor), new Date()
+      p.id, p.name || 'Zona', JSON.stringify(p.pts), Math.round(area_(p.pts) * 10) / 10,
+      autorDe_(autor), new Date(), /^[ABC]$/.test(p.area) ? p.area : ''
+    ]);
+  });
+}
+
+/** Crea o actualiza una pieza del catálogo (por id). apilable_max se respeta si ya estaba en la hoja. */
+function guardarPieza(c, autor) {
+  return conCandado_(function () {
+    if (!c || !c.id || !c.name) throw new Error('Pieza inválida');
+    escribirFila_('Catalogo', c.id, [
+      c.id, c.tipo || 'caja', c.name, num_(c.l), num_(c.w), num_(c.h),
+      c.max ? num_(c.max) : '', c.notas || '', autorDe_(autor), new Date()
     ]);
   });
 }
@@ -91,6 +133,13 @@ function hoja_(nombre) {
     sh = ss.insertSheet(nombre);
     sh.getRange(1, 1, 1, HOJAS[nombre].length).setValues([HOJAS[nombre]]).setFontWeight('bold');
     sh.setFrozenRows(1);
+  } else {
+    // hoja creada con una versión anterior: agrega al final los encabezados que falten
+    var cols = HOJAS[nombre], ancho = Math.max(sh.getLastColumn(), 1);
+    var actuales = sh.getRange(1, 1, 1, ancho).getValues()[0];
+    if (actuales.length < cols.length || actuales[cols.length - 1] !== cols[cols.length - 1]) {
+      sh.getRange(1, 1, 1, cols.length).setValues([cols]).setFontWeight('bold');
+    }
   }
   return sh;
 }
