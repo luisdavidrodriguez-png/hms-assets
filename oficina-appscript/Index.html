@@ -1747,9 +1747,11 @@ function buildWorld(){
 
   /* ----- paredes bajas crema con borde naranja ----- */
   const WH = .95, WT = .26, WALL = '#f3e4c6', TRIM = '#e8843b';
+  const WALLS = [];
   function wseg(x1, z1, x2, z2){
     const hz = z1 === z2, len = hz ? Math.abs(x2 - x1) : Math.abs(z2 - z1);
     const cx = (x1 + x2)/2, cz = (z1 + z2)/2, w = hz ? len + WT : WT, d = hz ? WT : len + WT;
+    WALLS.push([cx - w/2, cz - d/2, cx + w/2, cz + d/2]);
     Bx(I, w, WH, d, WALL, cx, 0, cz, {rad:.05, rough:.6});
     Bx(I, w + .05, .08, d + .05, TRIM, cx, WH, cz, {rad:.035, rough:.5});
   }
@@ -2348,32 +2350,126 @@ function buildWorld(){
       if(vis) L.el.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px) ${L.off}`;
     }
   }
+  /* ----- Mapa de navegación: Enrique camina rodeando muebles y paredes ----- */
+  const NAV = (() => {
+    const X0 = -10, Z0 = -6.5, CS = .2, NX = Math.round(20/CS), NZ = Math.round(13/CS), R = .24;
+    const blocked = new Uint8Array(NX*NZ);
+    scene.updateMatrixWorld(true);
+    const skip = new Set();
+    Object.values(figs).forEach(f => f.root.traverse(o => skip.add(o))); you.root.traverse(o => skip.add(o)); hitboxes.forEach(h => skip.add(h));
+    const bb = new THREE.Box3(), boxes = [];
+    I.traverse(o => {
+      if(!o.isMesh || skip.has(o) || !o.visible) return;
+      bb.setFromObject(o);
+      if(bb.isEmpty() || bb.max.y < FL + .07 || bb.min.y > FL + 1.1) return;
+      boxes.push([bb.min.x - R, bb.min.z - R, bb.max.x + R, bb.max.z + R]);
+    });
+    for(let j = 0; j < NZ; j++) for(let i = 0; i < NX; i++){
+      const x = X0 + (i + .5)*CS, z = Z0 + (j + .5)*CS;
+      if(x < X0 + .4 || x > -X0 - .4 || z < Z0 + .4 || z > -Z0 - .4){ blocked[j*NX + i] = 1; continue; }
+      for(const b of boxes) if(x > b[0] && x < b[2] && z > b[1] && z < b[3]){ blocked[j*NX + i] = 1; break; }
+    }
+    const cell = (x, z) => [Math.max(0, Math.min(NX - 1, Math.floor((x - X0)/CS))), Math.max(0, Math.min(NZ - 1, Math.floor((z - Z0)/CS)))];
+    const ctr = k => [X0 + (k % NX + .5)*CS, Z0 + (Math.floor(k/NX) + .5)*CS];
+    const free = k => !blocked[k];
+    function nearestFree(x, z){
+      const [ci, cj] = cell(x, z); let best = -1, bd = 1e9;
+      for(let r = 0; r < 30 && best < 0; r++) for(let j = cj - r; j <= cj + r; j++) for(let i = ci - r; i <= ci + r; i++){
+        if(i < 0 || j < 0 || i >= NX || j >= NZ) continue; const k = j*NX + i; if(!free(k)) continue;
+        const [cx, cz] = ctr(k), d = Math.hypot(cx - x, cz - z); if(d < bd){ bd = d; best = k; }
+      }
+      return best;
+    }
+    // Dijkstra desde el inicio sobre celdas libres (8 vecinos, sin cortar esquinas)
+    function flood(k0){
+      const dist = new Float64Array(NX*NZ).fill(Infinity), prev = new Int32Array(NX*NZ).fill(-1), heap = [];
+      const push = (k, d) => { heap.push([d, k]); let n = heap.length - 1; while(n > 0){ const pa = (n - 1) >> 1; if(heap[pa][0] <= heap[n][0]) break; [heap[pa], heap[n]] = [heap[n], heap[pa]]; n = pa; } };
+      const pop = () => { const top = heap[0], last = heap.pop(); if(heap.length){ heap[0] = last; let n = 0; for(;;){ const l = 2*n + 1, r = l + 1; let m = n; if(l < heap.length && heap[l][0] < heap[m][0]) m = l; if(r < heap.length && heap[r][0] < heap[m][0]) m = r; if(m === n) break; [heap[m], heap[n]] = [heap[n], heap[m]]; n = m; } } return top; };
+      dist[k0] = 0; push(k0, 0);
+      while(heap.length){
+        const [d, k] = pop(); if(d > dist[k]) continue;
+        const i = k % NX, j = Math.floor(k/NX);
+        for(let dj = -1; dj <= 1; dj++) for(let di = -1; di <= 1; di++){
+          if(!di && !dj) continue; const ni = i + di, nj = j + dj; if(ni < 0 || nj < 0 || ni >= NX || nj >= NZ) continue;
+          const nk = nj*NX + ni; if(!free(nk)) continue;
+          if(di && dj && (!free(j*NX + ni) || !free(nj*NX + i))) continue;
+          const nd = d + (di && dj ? 1.4142 : 1); if(nd < dist[nk]){ dist[nk] = nd; prev[nk] = k; push(nk, nd); }
+        }
+      }
+      return {dist, prev};
+    }
+    // ¿se puede ir en línea recta entre dos puntos sin pisar celdas bloqueadas?
+    function clear(a, b){
+      const d = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.max(1, Math.ceil(d/(CS*.4)));
+      for(let t = 0; t <= n; t++){ const x = a[0] + (b[0] - a[0])*t/n, z = a[1] + (b[1] - a[1])*t/n, [i, j] = cell(x, z); if(blocked[j*NX + i]) return false; }
+      return true;
+    }
+    function sight(ax, az, bx, bz){
+      const n = Math.max(2, Math.ceil(Math.hypot(bx - ax, bz - az)/.05));
+      for(let t = 0; t <= n; t++){ const x = ax + (bx - ax)*t/n, z = az + (bz - az)*t/n; for(const w of WALLS) if(x > w[0] && x < w[2] && z > w[1] && z < w[3]) return false; }
+      return true;
+    }
+    function smooth(pts){
+      if(pts.length < 3) return pts;
+      const out = [pts[0]]; let a = 0;
+      while(a < pts.length - 1){ let b = pts.length - 1; while(b > a + 1 && !clear(pts[a], pts[b])) b--; out.push(pts[b]); a = b; }
+      return out;
+    }
+    // ruta desde (sx,sz) hasta un punto libre junto al agente (tx,tz)
+    function route(sx, sz, tx, tz){
+      const s = nearestFree(sx, sz); if(s < 0) return null;
+      const {dist, prev} = flood(s);
+      let best = -1, bs = 1e9;
+      for(let k = 0; k < dist.length; k++){
+        if(!isFinite(dist[k])) continue; const [cx, cz] = ctr(k), e = Math.hypot(cx - tx, cz - tz);
+        if(e < .7 || e > 1.7 || !sight(cx, cz, tx, tz)) continue; const sc = e*10 + dist[k]*CS*.15; if(sc < bs){ bs = sc; best = k; }
+      }
+      if(best < 0){ for(let k = 0; k < dist.length; k++){ if(!isFinite(dist[k])) continue; const [cx, cz] = ctr(k), e = Math.hypot(cx - tx, cz - tz); if(e < bs){ bs = e; best = k; } } }
+      if(best < 0) return null;
+      const cells = []; for(let k = best; k >= 0; k = prev[k]) cells.push(ctr(k)); cells.reverse();
+      return smooth([[sx, sz], ...cells]);
+    }
+    const dump = () => { let o = ''; for(let j = 0; j < NZ; j += 1){ let r = ''; for(let i = 0; i < NX; i++) r += blocked[j*NX + i] ? '#' : '.'; o += r + '\n'; } return o; };
+    const reach = (x, z) => { const {dist} = flood(nearestFree(x, z)); let o = ''; for(let j = 0; j < NZ; j++){ let r = ''; for(let i = 0; i < NX; i++){ const k = j*NX + i; r += blocked[k] ? '#' : isFinite(dist[k]) ? 'o' : '.'; } o += r + '\n'; } return o; };
+    return {route, dump, boxes, reach};
+  })();
+
   /* ----- Enrique lleva un mensaje caminando hasta otro agente y vuelve a la sala de juntas ----- */
   const enr = figs.enrique, enrHome = {x:enr.base.x, z:enr.base.z, ry:.55};
   const enrLabel = labels.find(L => L.el === tagEls.enrique);
   const bubble = document.createElement('span'); bubble.className = 'tag you'; bubble.style.display = 'none'; labelsEl.appendChild(bubble);
   const bubbleL = {el:bubble, p:new THREE.Vector3(), off:'translate(-50%,-100%)', vis:true}; labels.push(bubbleL);
-  const ms = {phase:'idle', x:enrHome.x, z:enrHome.z, ry:enrHome.ry, target:null, goalPt:null, t:0};
-  function visit(id, text){
+  const ms = {speed:1, phase:'idle', x:enrHome.x, z:enrHome.z, ry:enrHome.ry, target:null, path:[], back:[], wp:0, t:0};
+  function visit(id){
     if(RM || ms.phase !== 'idle' || !figs[id] || id === 'enrique') return false;
-    const tg = figs[id].base, dx = enrHome.x - tg.x, dz = enrHome.z - tg.z, d = Math.hypot(dx, dz) || 1;
-    ms.target = id; ms.goalPt = {x:tg.x + dx/d*1.0, z:tg.z + dz/d*1.0}; ms.phase = 'out'; ms.t = 0;
-    ms.x = enr.root.position.x; ms.z = enr.root.position.z; enr.pose = 'walk'; enr.sit = false;
+    const tg = figs[id].base, path = NAV.route(enrHome.x, enrHome.z, tg.x, tg.z);
+    if(!path || path.length < 2) return false;
+    ms.target = id; ms.path = path; ms.back = path.slice().reverse(); ms.back[ms.back.length - 1] = [enrHome.x, enrHome.z];
+    ms.wp = 1; ms.phase = 'out'; ms.t = 0; ms.x = enrHome.x; ms.z = enrHome.z; enr.pose = 'walk';
     bubble.textContent = 'Mensaje para ' + byId(id).name; return true;
   }
   function stepMission(dt){
     if(ms.phase === 'idle') return;
-    const move = (px, pz, sp) => { const dx = px - ms.x, dz = pz - ms.z, d = Math.hypot(dx, dz); if(d < .06) return true; const st = Math.min(d, sp*dt); ms.x += dx/d*st; ms.z += dz/d*st; let df = Math.atan2(dx, dz) - ms.ry; df = Math.atan2(Math.sin(df), Math.cos(df)); ms.ry += df*Math.min(1, dt*9); return false; };
-    const faceTo = (px, pz) => { let df = Math.atan2(px - ms.x, pz - ms.z) - ms.ry; df = Math.atan2(Math.sin(df), Math.cos(df)); ms.ry += df*Math.min(1, dt*8); };
+    const turn = (ang, k) => { let df = ang - ms.ry; df = Math.atan2(Math.sin(df), Math.cos(df)); ms.ry += df*Math.min(1, dt*k); };
+    const follow = (pts, sp) => {
+      let left = sp*ms.speed*dt;
+      while(left > 0 && ms.wp < pts.length){
+        const [px, pz] = pts[ms.wp], dx = px - ms.x, dz = pz - ms.z, d = Math.hypot(dx, dz);
+        if(d < 1e-3){ ms.wp++; continue; }
+        const st = Math.min(d, left); ms.x += dx/d*st; ms.z += dz/d*st; left -= st; turn(Math.atan2(dx, dz), 10);
+        if(st >= d) ms.wp++;
+      }
+      return ms.wp >= pts.length;
+    };
     const tf = ms.target ? figs[ms.target] : null;
-    if(ms.phase === 'out'){ if(move(ms.goalPt.x, ms.goalPt.z, 2.6)){ ms.phase = 'talk'; ms.t = 0; enr.pose = 'speak'; if(tf) tf.react = true; bubble.style.display = ''; } }
-    else if(ms.phase === 'talk'){ ms.t += dt; faceTo(tf.base.x, tf.base.z); if(ms.t > 4.5){ ms.phase = 'back'; enr.pose = 'walk'; if(tf) tf.react = false; bubble.style.display = 'none'; } }
-    else if(ms.phase === 'back'){ if(move(enrHome.x, enrHome.z, 2.6)){ ms.phase = 'done'; ms.t = 0; } }
-    else if(ms.phase === 'done'){ ms.t += dt; let df = enrHome.ry - ms.ry; df = Math.atan2(Math.sin(df), Math.cos(df)); ms.ry += df*Math.min(1, dt*6); if(ms.t > .5){ ms.phase = 'idle'; enr.pose = 'present'; ms.target = null; enr.legL.rotation.x = enr.legR.rotation.x = 0; } }
+    if(ms.phase === 'out'){ if(follow(ms.path, 2.4)){ ms.phase = 'talk'; ms.t = 0; enr.pose = 'speak'; if(tf) tf.react = true; bubble.style.display = ''; } }
+    else if(ms.phase === 'talk'){ ms.t += dt; turn(Math.atan2(tf.base.x - ms.x, tf.base.z - ms.z), 8); if(ms.t > 4.5){ ms.phase = 'back'; ms.wp = 1; enr.pose = 'walk'; if(tf) tf.react = false; bubble.style.display = 'none'; } }
+    else if(ms.phase === 'back'){ if(follow(ms.back, 2.4)){ ms.phase = 'done'; ms.t = 0; } }
+    else if(ms.phase === 'done'){ ms.t += dt; turn(enrHome.ry, 6); if(ms.t > .5){ ms.phase = 'idle'; enr.pose = 'present'; ms.target = null; enr.legL.rotation.x = enr.legR.rotation.x = 0; ms.x = enrHome.x; ms.z = enrHome.z; ms.ry = enrHome.ry; } }
     enr.root.position.set(ms.x, 0, ms.z); enr.root.rotation.y = ms.ry;
     if(enrLabel){ enrLabel.p.x = ms.x; enrLabel.p.z = ms.z; bubbleL.p.set(ms.x, enrLabel.p.y + .75, ms.z); }
     if(ms.phase !== 'idle' && !userZoomed){ goal.x = (ms.x + (tf ? tf.base.x : ms.x))/2; goal.z = (ms.z + (tf ? tf.base.z : ms.z))/2; goal.zoom = clampZ(Math.max(fitZoom(), 1.4)); }
-    if(ms.phase === 'idle'){ home(); }
+    if(ms.phase === 'idle') home();
   }
   const clock = new THREE.Clock(); let first = true;
   renderer.setAnimationLoop(() => {
@@ -2395,6 +2491,7 @@ function buildWorld(){
     AGENTS.forEach(a => { const el = tagEls[a.id]; if(el) el.innerHTML = tagInner(a); });
     redraw(tvTex, drawTV); redraw(kanbanTex, drawKanban);
   }
+  if(new URLSearchParams(location.search).has('navtest')) window.__navtest = {visit, NAV, ms, figs};
   return {focus, home, talk, refresh, visit};
 }
 })();
