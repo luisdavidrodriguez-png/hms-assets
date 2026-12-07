@@ -906,40 +906,49 @@ async function createMeeting(a){
 /* ---------------- Enrique: acciones completas pedidas por Luis David ---------------- */
 const SJ = {type:'string'};
 function rows2d(v){ if(!Array.isArray(v)) throw new Error('values debe ser una lista de filas'); return v.map(r => (Array.isArray(r) ? r : [r]).map(c => c == null ? '' : String(c))); }
+const IS_GAS = !!(window.google && window.google.script);
+const mails = v => (Array.isArray(v) ? v : String(v || '').split(/[,;]/)).map(x => String(x).trim()).filter(Boolean);
 function enriqueTools(){
-  const call = async (tool, input, ctx) => payloadOf(await MCP.callTool(SHEETS, tool, input, {signal:ctx && ctx.signal, cache:false}));
-  return [
+  const sig = c => ({signal:c && c.signal, cache:false});
+  const sh = async (tool, input, c) => payloadOf(await MCP.callTool(SHEETS, tool, input, sig(c)));
+  const gm = async (tool, input, c) => payloadOf(await MCP.callTool(GMAIL, tool, input, sig(c)));
+  const T = [
     {name:'leer_hoja', description:'Lee celdas de CUALQUIER hoja de Google Sheets de Luis David por su ID. range en notación A1 con pestaña, p. ej. Pendientes!A1:L80.',
      inputSchema:{type:'object', properties:{spreadsheetId:SJ, range:SJ}, required:['spreadsheetId','range']},
-     execute: async (i, c) => (await call('get_values', i, c)).values},
-    {name:'pestanas_hoja', description:'Lista los nombres de las pestañas de una hoja.',
-     inputSchema:{type:'object', properties:{spreadsheetId:SJ}, required:['spreadsheetId']},
-     execute: (i, c) => call('list_tabs', i, c)},
+     execute: async (i, c) => { const r = await sh('get_values', i, c); return r && r.values !== undefined ? r.values : r; }},
     {name:'escribir_celdas', description:'Escribe valores o fórmulas (texto que empieza con =) en una hoja, desde la celda inicial de range. values es una lista de filas. Sobrescribe lo que haya: lee antes de modificar celdas con contenido.',
      inputSchema:{type:'object', properties:{spreadsheetId:SJ, range:SJ, values:{type:'array', items:{type:'array', items:SJ}}}, required:['spreadsheetId','range','values']},
-     execute: (i, c) => call('set_values', {spreadsheetId:i.spreadsheetId, range:i.range, values:rows2d(i.values)}, c)},
-    {name:'agregar_filas', description:'Agrega filas al final de una pestaña.',
+     execute: (i, c) => sh(IS_GAS ? 'set_values' : 'update_values', {spreadsheetId:i.spreadsheetId, range:i.range, values:rows2d(i.values)}, c)},
+    {name:'agregar_filas', description:'Agrega filas al final de una pestaña. sheetName es el nombre de la pestaña.',
      inputSchema:{type:'object', properties:{spreadsheetId:SJ, sheetName:SJ, values:{type:'array', items:{type:'array', items:SJ}}}, required:['spreadsheetId','sheetName','values']},
-     execute: (i, c) => call('append_rows', {spreadsheetId:i.spreadsheetId, sheetName:i.sheetName, values:rows2d(i.values)}, c)},
+     execute: (i, c) => sh('append_values', IS_GAS ? {spreadsheetId:i.spreadsheetId, sheetName:i.sheetName, values:rows2d(i.values)} : {spreadsheetId:i.spreadsheetId, range:i.sheetName + '!A1', values:rows2d(i.values)}, c)},
     {name:'borrar_celdas', description:'Borra el contenido de un rango de una hoja.',
      inputSchema:{type:'object', properties:{spreadsheetId:SJ, range:SJ}, required:['spreadsheetId','range']},
-     execute: (i, c) => call('clear_range', i, c)},
-    {name:'buscar_archivos', description:'Busca archivos en el Drive de Luis David con la sintaxis de Drive, p. ej. title contains \'minuta\'.',
+     execute: (i, c) => IS_GAS ? sh('clear_range', i, c) : sh('batch_clear_values', {spreadsheetId:i.spreadsheetId, ranges:[i.range]}, c)},
+    {name:'buscar_archivos', description:'Busca archivos en el Drive de Luis David. Consulta con sintaxis de Drive, p. ej. title contains \'minuta\'.',
      inputSchema:{type:'object', properties:{query:SJ}, required:['query']},
-     execute: async (i, c) => payloadOf(await MCP.callTool('Google Drive', 'find_files', i, {signal:c && c.signal, cache:false}))},
-    {name:'leer_correos', description:'Lee hilos de Gmail con la sintaxis de búsqueda de Gmail (from:, subject:, newer_than:). Devuelve remitente, fecha y texto de los últimos mensajes.',
+     execute: async (i, c) => payloadOf(await MCP.callTool('Google Drive', IS_GAS ? 'find_files' : 'search_files', IS_GAS ? i : {query:i.query, pageSize:10, excludeContentSnippets:true}, sig(c)))},
+    {name:'leer_correos', description:'Busca hilos de Gmail con la sintaxis de búsqueda de Gmail (from:, subject:, newer_than:) y devuelve remitente, fecha y texto.',
      inputSchema:{type:'object', properties:{query:SJ, n:{type:'number'}}, required:['query']},
-     execute: async (i, c) => payloadOf(await MCP.callTool(GMAIL, 'read_mail', i, {signal:c && c.signal, cache:false}))},
-    {name:'crear_borrador', description:'Crea un borrador de correo en Gmail (no lo envía).',
+     execute: async (i, c) => {
+       if(IS_GAS) return gm('read_mail', i, c);
+       const r = await gm('search_threads', {query:i.query, pageSize:Math.min(5, Number(i.n) || 5), view:'THREAD_VIEW_METADATA_ONLY'}, c);
+       const ids = ((r && r.threads) || []).map(t => t.id || t.threadId).filter(Boolean).slice(0, 3);
+       const out = []; for(const id of ids){ try { out.push(await gm('get_thread', {threadId:id, messageFormat:'PLAIN_TEXT'}, c)); } catch(e){ out.push({threadId:id, error:String(e && e.message || e)}); } }
+       return out.length ? out : r;
+     }},
+    {name:'crear_borrador', description:'Crea un borrador de correo en Gmail (no lo envía). to y cc: direcciones separadas por coma.',
      inputSchema:{type:'object', properties:{to:SJ, cc:SJ, subject:SJ, body:SJ}, required:['to','subject','body']},
-     execute: async (i, c) => payloadOf(await MCP.callTool(GMAIL, 'draft_mail', i, {signal:c && c.signal, cache:false}))},
-    {name:'enviar_correo', description:'ENVÍA un correo desde la cuenta de Luis David. Úsala cuando él lo pida.',
+     execute: (i, c) => gm(IS_GAS ? 'draft_mail' : 'create_draft', IS_GAS ? i : {to:mails(i.to), cc:mails(i.cc), subject:i.subject, body:i.body, includeSignature:true}, c)},
+    {name:'enviar_correo', description:'ENVÍA un correo desde la cuenta de Luis David. Úsala cuando él lo pida. to y cc: direcciones separadas por coma.',
      inputSchema:{type:'object', properties:{to:SJ, cc:SJ, subject:SJ, body:SJ}, required:['to','subject','body']},
-     execute: async (i, c) => payloadOf(await MCP.callTool(GMAIL, 'send_mail', i, {signal:c && c.signal, cache:false}))}
+     execute: (i, c) => gm(IS_GAS ? 'send_mail' : 'send_message', IS_GAS ? i : {to:mails(i.to), cc:mails(i.cc), subject:i.subject, body:i.body, includeSignature:true}, c)}
   ];
+  if(IS_GAS) T.splice(1, 0, {name:'pestanas_hoja', description:'Lista los nombres de las pestañas de una hoja.', inputSchema:{type:'object', properties:{spreadsheetId:SJ}, required:['spreadsheetId']}, execute: (i, c) => sh('list_tabs', i, c)});
+  return T;
 }
 function enriqueRules(){
-  return `\n\nComo Enrique tienes permiso total de Luis David para ejecutar lo que te pida, sin pedir confirmación extra: leer y modificar cualquiera de sus hojas (leer_hoja, escribir_celdas, agregar_filas, borrar_celdas, pestanas_hoja), buscar archivos, leer correos, crear borradores y enviar correos. IDs conocidos: Lista maestra de pendientes (Lilliana) 1XfGCRN1upZsfr0ZAN2Lp-w_dHbUpBMMfcPjOKhY7ysU (pestañas Pendientes y "Tomas físicas"; pendiente #N está en la fila N+1; no toques las columnas K y L, que son fórmulas); Ezequiel 1UsshQVTwSX_14XJ59JhlfzKI_jAceGGakVTEvMI4j9I; Jeniffer 1wS4PLJvqa1mB88KMMH7nCuV-gvzciZxKNz63mma4ML8; Alejandro 1OFJdMYm4IqBn4-LFqtU7Du5l9NCjDiqUMVQBUUifrQE; Fabiola 1bKR69pBASaKb_uuYsScHAsd6RsV-1w4pnsm3cte5G4w; tu tablero 12iGuR50ZkpP_5z6r3SGvvY_mdszMIOgQLZdHIN7dvRo; base del dashboard 1m9OyYINndmGNyUqBTpo8DMtmny9UEzAXdSjBDHBONx8. Eres el coordinador: cuando Luis David te pida CERRAR un pendiente (por número o por descripción), ciérralo tú de inmediato en la pestaña Pendientes de la Lista maestra poniendo "Cerrado" en la columna J de su fila (la K se recalcula sola); si no estás seguro de cuál es, busca por texto con leer_hoja y, solo si hay dos o más candidatos, pregúntale cuál. Cuando pida omitir o cambiar un pendiente, también hazlo tú: lee la fila, cambia solo la columna necesaria (J = situación, p. ej. "Cerrado" u "Omitida"; D = detalle) y confirma qué celda cambiaste. Nunca digas que no tienes acceso si tienes la herramienta: úsala. Después de cada acción di en una línea qué hiciste. Si una herramienta falla, muestra el error tal cual.`;
+  return `\n\nComo Enrique tienes permiso total de Luis David para ejecutar lo que te pida, sin pedir confirmación extra: leer y modificar cualquiera de sus hojas (leer_hoja, escribir_celdas, agregar_filas, borrar_celdas), buscar archivos, leer correos, crear borradores y enviar correos. IDs conocidos: Lista maestra de pendientes (Lilliana) 1XfGCRN1upZsfr0ZAN2Lp-w_dHbUpBMMfcPjOKhY7ysU (pestañas Pendientes y "Tomas físicas"; pendiente #N está en la fila N+1; no toques las columnas K y L, que son fórmulas); Ezequiel 1UsshQVTwSX_14XJ59JhlfzKI_jAceGGakVTEvMI4j9I; Jeniffer 1wS4PLJvqa1mB88KMMH7nCuV-gvzciZxKNz63mma4ML8; Alejandro 1OFJdMYm4IqBn4-LFqtU7Du5l9NCjDiqUMVQBUUifrQE; Fabiola 1bKR69pBASaKb_uuYsScHAsd6RsV-1w4pnsm3cte5G4w; tu tablero 12iGuR50ZkpP_5z6r3SGvvY_mdszMIOgQLZdHIN7dvRo; base del dashboard 1m9OyYINndmGNyUqBTpo8DMtmny9UEzAXdSjBDHBONx8. Eres el coordinador: cuando Luis David te pida CERRAR un pendiente (por número o por descripción), ciérralo tú de inmediato en la pestaña Pendientes de la Lista maestra poniendo "Cerrado" en la columna J de su fila (la K se recalcula sola); si no estás seguro de cuál es, busca por texto con leer_hoja y, solo si hay dos o más candidatos, pregúntale cuál. Cuando pida omitir o cambiar un pendiente, también hazlo tú: lee la fila, cambia solo la columna necesaria (J = situación, p. ej. "Cerrado" u "Omitida"; D = detalle) y confirma qué celda cambiaste. Nunca digas que no tienes acceso si tienes la herramienta: úsala. Después de cada acción di en una línea qué hiciste. Si una herramienta falla, muestra el error tal cual.`;
 }
 function schedRules(){
   const t = new Date(), iso = `${t.getFullYear()}-${String(t.getMonth()+1).padStart(2,'0')}-${String(t.getDate()).padStart(2,'0')}`;
