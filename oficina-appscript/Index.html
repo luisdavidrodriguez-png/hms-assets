@@ -983,6 +983,7 @@ async function createMeeting(a){
 /* ---------------- Enrique: acciones completas pedidas por Luis David ---------------- */
 const SJ = {type:'string'};
 function rows2d(v){ if(!Array.isArray(v)) throw new Error('values debe ser una lista de filas'); return v.map(r => (Array.isArray(r) ? r : [r]).map(c => c == null ? '' : String(c))); }
+const ORD_ID = '1XfGCRN1upZsfr0ZAN2Lp-w_dHbUpBMMfcPjOKhY7ysU';
 const IS_GAS = !!(window.google && window.google.script);
 const mails = v => (Array.isArray(v) ? v : String(v || '').split(/[,;]/)).map(x => String(x).trim()).filter(Boolean);
 function enriqueTools(){
@@ -1021,11 +1022,15 @@ function enriqueTools(){
      inputSchema:{type:'object', properties:{to:SJ, cc:SJ, subject:SJ, body:SJ}, required:['to','subject','body']},
      execute: (i, c) => gm(IS_GAS ? 'send_mail' : 'send_message', IS_GAS ? i : {to:mails(i.to), cc:mails(i.cc), subject:i.subject, body:i.body, includeSignature:true}, c)}
   ];
+  T.push({name:'guardar_orden_permanente', description:'Guarda una orden permanente de Luis David ("de ahora en adelante…", "omite siempre…", "a partir de hoy…") en la pestaña Órdenes permanentes. Todos los agentes la leen en cada revisión. Úsala siempre que Luis David dé una instrucción que deba seguir valiendo en el futuro.',
+     inputSchema:{type:'object', properties:{orden:SJ, aplica_a:SJ, como_se_aplica:SJ}, required:['orden']},
+     execute: async (i, c) => { const d = new Date(), f = `${String(d.getDate()).padStart(2,'0')}/${String(d.getMonth()+1).padStart(2,'0')}/${d.getFullYear()}`;
+       return sh('append_values', IS_GAS ? {spreadsheetId:ORD_ID, sheetName:'Órdenes permanentes', values:[[f, i.orden, i.aplica_a || 'Todos los agentes', 'Activa', i.como_se_aplica || '']]} : {spreadsheetId:ORD_ID, range:'Órdenes permanentes!A1', values:[[f, i.orden, i.aplica_a || 'Todos los agentes', 'Activa', i.como_se_aplica || '']]}, c); }});
   if(IS_GAS) T.splice(1, 0, {name:'pestanas_hoja', description:'Lista los nombres de las pestañas de una hoja.', inputSchema:{type:'object', properties:{spreadsheetId:SJ}, required:['spreadsheetId']}, execute: (i, c) => sh('list_tabs', i, c)});
   return T;
 }
 function enriqueRules(){
-  return `\n\nComo Enrique tienes permiso total de Luis David para ejecutar lo que te pida, sin pedir confirmación extra: leer y modificar cualquiera de sus hojas (leer_hoja, escribir_celdas, agregar_filas, borrar_celdas), buscar archivos, leer correos, crear borradores y enviar correos. IDs conocidos: Lista maestra de pendientes (Lilliana) 1XfGCRN1upZsfr0ZAN2Lp-w_dHbUpBMMfcPjOKhY7ysU (pestañas Pendientes y "Tomas físicas"; pendiente #N está en la fila N+1; no toques las columnas K y L, que son fórmulas); Ezequiel 1UsshQVTwSX_14XJ59JhlfzKI_jAceGGakVTEvMI4j9I; Jeniffer 1wS4PLJvqa1mB88KMMH7nCuV-gvzciZxKNz63mma4ML8; Alejandro 1OFJdMYm4IqBn4-LFqtU7Du5l9NCjDiqUMVQBUUifrQE; Fabiola 1bKR69pBASaKb_uuYsScHAsd6RsV-1w4pnsm3cte5G4w; tu tablero 12iGuR50ZkpP_5z6r3SGvvY_mdszMIOgQLZdHIN7dvRo; base del dashboard 1m9OyYINndmGNyUqBTpo8DMtmny9UEzAXdSjBDHBONx8. Eres el coordinador: cuando Luis David te pida CERRAR un pendiente (por número o por descripción), ciérralo tú de inmediato en la pestaña Pendientes de la Lista maestra poniendo "Cerrado" en la columna J de su fila (la K se recalcula sola); si no estás seguro de cuál es, busca por texto con leer_hoja y, solo si hay dos o más candidatos, pregúntale cuál. Cuando pida omitir o cambiar un pendiente, también hazlo tú: lee la fila, cambia solo la columna necesaria (J = situación, p. ej. "Cerrado" u "Omitida"; D = detalle) y confirma qué celda cambiaste. Nunca digas que no tienes acceso si tienes la herramienta: úsala. Después de cada acción di en una línea qué hiciste. Si una herramienta falla, muestra el error tal cual.`;
+  return `\n\nComo Enrique tienes permiso total de Luis David para ejecutar lo que te pida, sin pedir confirmación extra: leer y modificar cualquiera de sus hojas (leer_hoja, escribir_celdas, agregar_filas, borrar_celdas), buscar archivos, leer correos, crear borradores y enviar correos. IDs conocidos: Lista maestra de pendientes (Lilliana) 1XfGCRN1upZsfr0ZAN2Lp-w_dHbUpBMMfcPjOKhY7ysU (pestañas Pendientes y "Tomas físicas"; pendiente #N está en la fila N+1; no toques las columnas K y L, que son fórmulas); Ezequiel 1UsshQVTwSX_14XJ59JhlfzKI_jAceGGakVTEvMI4j9I; Jeniffer 1wS4PLJvqa1mB88KMMH7nCuV-gvzciZxKNz63mma4ML8; Alejandro 1OFJdMYm4IqBn4-LFqtU7Du5l9NCjDiqUMVQBUUifrQE; Fabiola 1bKR69pBASaKb_uuYsScHAsd6RsV-1w4pnsm3cte5G4w; tu tablero 12iGuR50ZkpP_5z6r3SGvvY_mdszMIOgQLZdHIN7dvRo; base del dashboard 1m9OyYINndmGNyUqBTpo8DMtmny9UEzAXdSjBDHBONx8. Eres el coordinador: cuando Luis David te pida CERRAR un pendiente (por número o por descripción), ciérralo tú de inmediato en la pestaña Pendientes de la Lista maestra poniendo "Cerrado" en la columna J de su fila (la K se recalcula sola); si no estás seguro de cuál es, busca por texto con leer_hoja y, solo si hay dos o más candidatos, pregúntale cuál. Cuando pida omitir o cambiar un pendiente, también hazlo tú: lee la fila, cambia solo la columna necesaria (J = situación, p. ej. "Cerrado" u "Omitida"; D = detalle) y confirma qué celda cambiaste. ÓRDENES PERMANENTES: Luis David te da órdenes para siempre ("de ahora en adelante omite…"). Cuando lo haga, (1) aplícala ya a lo que existe (Situación = "Omitida" en la columna J de los pendientes que correspondan) y (2) guárdala SIEMPRE con guardar_orden_permanente para que Lilliana y los demás agentes la respeten en sus revisiones diarias y no vuelvan a crear ni reportar ese tema. Nunca respondas que algo no se puede hacer por adelantado: guarda la orden. Al empezar cada conversación lee con leer_hoja la pestaña 'Órdenes permanentes'!A1:E50 de la Lista maestra y cúmplelas. Nunca digas que no tienes acceso si tienes la herramienta: úsala. Después de cada acción di en una línea qué hiciste. Si una herramienta falla, muestra el error tal cual.`;
 }
 function schedRules(){
   const t = new Date(), iso = `${t.getFullYear()}-${String(t.getMonth()+1).padStart(2,'0')}-${String(t.getDate()).padStart(2,'0')}`;
@@ -1211,7 +1216,7 @@ function parsePendientes(values){
   const out = {}; AGENTS.forEach(a => { out[a.id] = []; });
   for(const r of values.slice(hi + 1)){
     const t = cellOf(r, c.t); if(!t) continue;
-    const sit = cellOf(r, c.sit); if(norm(sit) === 'cerrado') continue;
+    const sit = cellOf(r, c.sit); if(norm(sit) === 'cerrado' || norm(sit) === 'omitida') continue;
     const id = AGENT_KEYS[norm(cellOf(r, c.ag)).split(/\s+/)[0]] || 'lilliana';
     out[id].push({t, d:parseDate(cellOf(r, c.due)), sit, n:(norm(sit) && norm(sit) !== 'abierto') ? sit : '', detail:cellOf(r, c.det), who:cellOf(r, c.who), prio:cellOf(r, c.prio)});
   }
