@@ -9,6 +9,14 @@
     if(tool === 'search_threads') return run('searchThreads', input.query, input.pageSize || 25).then(function(p){ return {payload:p}; });
     if(tool === 'suggest_time') return run('suggestTime', JSON.stringify(input)).then(function(p){ return {payload:p}; });
     if(tool === 'create_event') return run('createEvent', JSON.stringify(input)).then(function(p){ return {payload:p}; });
+    if(tool === 'set_values') return run('setValues', input.spreadsheetId, input.range, input.values).then(function(p){ return {payload:p}; });
+    if(tool === 'append_rows') return run('appendRows', input.spreadsheetId, input.sheetName, input.values).then(function(p){ return {payload:p}; });
+    if(tool === 'list_tabs') return run('listTabs', input.spreadsheetId).then(function(p){ return {payload:p}; });
+    if(tool === 'clear_range') return run('clearRange', input.spreadsheetId, input.range).then(function(p){ return {payload:p}; });
+    if(tool === 'find_files') return run('findFiles', input.query).then(function(p){ return {payload:p}; });
+    if(tool === 'read_mail') return run('readThreads', input.query, input.n).then(function(p){ return {payload:p}; });
+    if(tool === 'draft_mail') return run('draftMail', JSON.stringify(input)).then(function(p){ return {payload:p}; });
+    if(tool === 'send_mail') return run('sendMail', JSON.stringify(input)).then(function(p){ return {payload:p}; });
     return Promise.reject({code:'tool_error', message:'Herramienta no disponible: ' + tool});
   }
   var watchers = [];

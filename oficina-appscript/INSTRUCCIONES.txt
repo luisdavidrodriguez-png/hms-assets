@@ -72,8 +72,38 @@ function doGet() {
 
 /* ---------------- Google Sheets ---------------- */
 function getValues(spreadsheetId, range) {
-  if (HOJAS_PERMITIDAS.indexOf(spreadsheetId) < 0) throw new Error('Hoja no permitida');
+  // Enrique puede leer cualquier hoja de tu cuenta; las de la lista son las que la página consulta sola.
   return SpreadsheetApp.openById(spreadsheetId).getRange(range).getDisplayValues();
+}
+// Escribe valores o fórmulas (si empiezan con =) a partir de la celda indicada.
+function setValues(spreadsheetId, range, values) {
+  var r = SpreadsheetApp.openById(spreadsheetId).getRange(range);
+  var rows = values.length, cols = Math.max.apply(null, values.map(function (x) { return x.length; }));
+  var rr = r.getSheet().getRange(r.getRow(), r.getColumn(), rows, cols);
+  var m = values.map(function (x) { var y = x.slice(); while (y.length < cols) y.push(''); return y; });
+  rr.setValues(m);
+  return { updatedRange: rr.getA1Notation(), updatedCells: rows * cols };
+}
+function appendRows(spreadsheetId, sheetName, values) {
+  var sh = SpreadsheetApp.openById(spreadsheetId).getSheetByName(sheetName);
+  if (!sh) throw new Error('No existe la pestaña ' + sheetName);
+  var row = sh.getLastRow() + 1, cols = Math.max.apply(null, values.map(function (x) { return x.length; }));
+  var m = values.map(function (x) { var y = x.slice(); while (y.length < cols) y.push(''); return y; });
+  sh.getRange(row, 1, m.length, cols).setValues(m);
+  return { firstRow: row, rows: m.length };
+}
+function listTabs(spreadsheetId) {
+  return SpreadsheetApp.openById(spreadsheetId).getSheets().map(function (s) { return s.getName(); });
+}
+function clearRange(spreadsheetId, range) {
+  SpreadsheetApp.openById(spreadsheetId).getRange(range).clearContent();
+  return { cleared: range };
+}
+function findFiles(query) {
+  var it = DriveApp.searchFiles(String(query || ''));
+  var out = [];
+  while (it.hasNext() && out.length < 20) { var f = it.next(); out.push({ id: f.getId(), name: f.getName(), type: f.getMimeType(), url: f.getUrl() }); }
+  return out;
 }
 
 /* ---------------- Gmail (solo lectura, para encontrar correos de contactos) ---------------- */
@@ -101,6 +131,28 @@ function parseAddr(s) {
   var m = String(s || '').match(/^\s*"?([^"<]*?)"?\s*<([^>]+)>\s*$/);
   if (m) return { displayName: m[1].trim(), emailAddress: m[2].trim().toLowerCase() };
   return { displayName: '', emailAddress: String(s || '').trim().toLowerCase() };
+}
+
+/* ---------------- Gmail: leer, borradores y envío (acciones pedidas por Luis David en el chat) ---------------- */
+function readThreads(query, n) {
+  return GmailApp.search(String(query || ''), 0, Math.max(1, Math.min(10, Number(n) || 5))).map(function (t) {
+    return {
+      threadId: t.getId(), asunto: t.getFirstMessageSubject(),
+      mensajes: t.getMessages().slice(-4).map(function (m) {
+        return { de: m.getFrom(), para: m.getTo(), cc: m.getCc(), fecha: m.getDate().toISOString(), texto: m.getPlainBody().slice(0, 3000) };
+      })
+    };
+  });
+}
+function draftMail(json) {
+  var p = JSON.parse(json);
+  var d = GmailApp.createDraft(p.to, p.subject, p.body, { cc: p.cc || '', htmlBody: p.html || undefined });
+  return { draftId: d.getId(), url: 'https://mail.google.com/mail/u/0/#drafts' };
+}
+function sendMail(json) {
+  var p = JSON.parse(json);
+  GmailApp.sendEmail(p.to, p.subject, p.body, { cc: p.cc || '', htmlBody: p.html || undefined });
+  return { enviado: true, para: p.to };
 }
 
 /* ---------------- Google Calendar ---------------- */
@@ -192,7 +244,6 @@ function probarClave() {
   var r = claudeMessages(JSON.stringify({ messages: [{ role: 'user', content: 'Responde solo: listo' }] }));
   Logger.log(r.error ? 'ERROR: ' + r.error : 'OK: ' + JSON.stringify(r.content));
 }
-
 ========== FIN BLOQUE 1 ==========
 
 ========== BLOQUE 2 - appsscript.json (copia desde la linea siguiente hasta antes de FIN BLOQUE 2) ==========
@@ -210,12 +261,12 @@ function probarClave() {
     "access": "MYSELF"
   },
   "oauthScopes": [
-    "https://www.googleapis.com/auth/spreadsheets.readonly",
+    "https://www.googleapis.com/auth/spreadsheets",
     "https://www.googleapis.com/auth/drive.readonly",
-    "https://www.googleapis.com/auth/gmail.readonly",
+    "https://www.googleapis.com/auth/gmail.modify",
+    "https://www.googleapis.com/auth/gmail.send",
     "https://www.googleapis.com/auth/calendar",
     "https://www.googleapis.com/auth/script.external_request"
   ]
 }
-
 ========== FIN BLOQUE 2 ==========
