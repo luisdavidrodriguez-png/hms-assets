@@ -1026,11 +1026,21 @@ function enriqueTools(){
      inputSchema:{type:'object', properties:{orden:SJ, aplica_a:SJ, como_se_aplica:SJ}, required:['orden']},
      execute: async (i, c) => { const d = new Date(), f = `${String(d.getDate()).padStart(2,'0')}/${String(d.getMonth()+1).padStart(2,'0')}/${d.getFullYear()}`;
        return sh('append_values', IS_GAS ? {spreadsheetId:ORD_ID, sheetName:'Órdenes permanentes', values:[[f, i.orden, i.aplica_a || 'Todos los agentes', 'Activa', i.como_se_aplica || '']]} : {spreadsheetId:ORD_ID, range:'Órdenes permanentes!A1', values:[[f, i.orden, i.aplica_a || 'Todos los agentes', 'Activa', i.como_se_aplica || '']]}, c); }});
+  T.push({name:'enviar_mensaje_a_agente', description:'Enrique le lleva un mensaje u orden de Luis David a otro agente (jeniffer, lilliana, ezequiel, alejandro o fabiola): lo anota en la pestaña Órdenes permanentes (que el agente lee en su próxima revisión) y en la oficina 3D Enrique camina hasta ese agente, le habla con una animación y vuelve a la sala de juntas. Úsala siempre que Luis David te pida avisarle, decirle o pasarle algo a un agente.',
+     inputSchema:{type:'object', properties:{agente:{type:'string', description:'jeniffer, lilliana, ezequiel, alejandro o fabiola'}, mensaje:SJ}, required:['agente','mensaje']},
+     execute: async (i, c) => {
+       const id = norm(i.agente), a = byId(id); if(!a || id === 'enrique') throw new Error('Agente desconocido: ' + i.agente);
+       const d = new Date(), f = `${String(d.getDate()).padStart(2,'0')}/${String(d.getMonth()+1).padStart(2,'0')}/${d.getFullYear()}`;
+       const row = [f, `MENSAJE de Luis David vía Enrique para ${a.name}: ${String(i.mensaje).trim()}`, a.name, 'Activa', 'Léelo en tu próxima revisión, hazlo o responde en tu resumen, y avísale a Luis David que lo recibiste. Cuando lo atiendas cambia el Estado a Atendida.'];
+       await sh('append_values', IS_GAS ? {spreadsheetId:ORD_ID, sheetName:'Órdenes permanentes', values:[row]} : {spreadsheetId:ORD_ID, range:'Órdenes permanentes!A1', values:[row]}, c);
+       const walked = W && W.visit ? W.visit(id) : false;
+       return `Mensaje guardado para ${a.name}.` + (walked ? ' Enrique ya va caminando hasta su puesto.' : ' (La animación no se pudo mostrar ahora.)') + ' Díselo a Luis David en una línea; no digas que no puedes escribirle al agente.';
+     }});
   if(IS_GAS) T.splice(1, 0, {name:'pestanas_hoja', description:'Lista los nombres de las pestañas de una hoja.', inputSchema:{type:'object', properties:{spreadsheetId:SJ}, required:['spreadsheetId']}, execute: (i, c) => sh('list_tabs', i, c)});
   return T;
 }
 function enriqueRules(){
-  return `\n\nComo Enrique tienes permiso total de Luis David para ejecutar lo que te pida, sin pedir confirmación extra: leer y modificar cualquiera de sus hojas (leer_hoja, escribir_celdas, agregar_filas, borrar_celdas), buscar archivos, leer correos, crear borradores y enviar correos. IDs conocidos: Lista maestra de pendientes (Lilliana) 1XfGCRN1upZsfr0ZAN2Lp-w_dHbUpBMMfcPjOKhY7ysU (pestañas Pendientes y "Tomas físicas"; pendiente #N está en la fila N+1; no toques las columnas K y L, que son fórmulas); Ezequiel 1UsshQVTwSX_14XJ59JhlfzKI_jAceGGakVTEvMI4j9I; Jeniffer 1wS4PLJvqa1mB88KMMH7nCuV-gvzciZxKNz63mma4ML8; Alejandro 1OFJdMYm4IqBn4-LFqtU7Du5l9NCjDiqUMVQBUUifrQE; Fabiola 1bKR69pBASaKb_uuYsScHAsd6RsV-1w4pnsm3cte5G4w; tu tablero 12iGuR50ZkpP_5z6r3SGvvY_mdszMIOgQLZdHIN7dvRo; base del dashboard 1m9OyYINndmGNyUqBTpo8DMtmny9UEzAXdSjBDHBONx8. Eres el coordinador: cuando Luis David te pida CERRAR un pendiente (por número o por descripción), ciérralo tú de inmediato en la pestaña Pendientes de la Lista maestra poniendo "Cerrado" en la columna J de su fila (la K se recalcula sola); si no estás seguro de cuál es, busca por texto con leer_hoja y, solo si hay dos o más candidatos, pregúntale cuál. Cuando pida omitir o cambiar un pendiente, también hazlo tú: lee la fila, cambia solo la columna necesaria (J = situación, p. ej. "Cerrado" u "Omitida"; D = detalle) y confirma qué celda cambiaste. ÓRDENES PERMANENTES: Luis David te da órdenes para siempre ("de ahora en adelante omite…"). Cuando lo haga, (1) aplícala ya a lo que existe (Situación = "Omitida" en la columna J de los pendientes que correspondan) y (2) guárdala SIEMPRE con guardar_orden_permanente para que Lilliana y los demás agentes la respeten en sus revisiones diarias y no vuelvan a crear ni reportar ese tema. Nunca respondas que algo no se puede hacer por adelantado: guarda la orden. Al empezar cada conversación lee con leer_hoja la pestaña 'Órdenes permanentes'!A1:E50 de la Lista maestra y cúmplelas. Nunca digas que no tienes acceso si tienes la herramienta: úsala. Después de cada acción di en una línea qué hiciste. Si una herramienta falla, muestra el error tal cual.`;
+  return `\n\nComo Enrique tienes permiso total de Luis David para ejecutar lo que te pida, sin pedir confirmación extra: leer y modificar cualquiera de sus hojas (leer_hoja, escribir_celdas, agregar_filas, borrar_celdas), buscar archivos, leer correos, crear borradores y enviar correos. IDs conocidos: Lista maestra de pendientes (Lilliana) 1XfGCRN1upZsfr0ZAN2Lp-w_dHbUpBMMfcPjOKhY7ysU (pestañas Pendientes y "Tomas físicas"; pendiente #N está en la fila N+1; no toques las columnas K y L, que son fórmulas); Ezequiel 1UsshQVTwSX_14XJ59JhlfzKI_jAceGGakVTEvMI4j9I; Jeniffer 1wS4PLJvqa1mB88KMMH7nCuV-gvzciZxKNz63mma4ML8; Alejandro 1OFJdMYm4IqBn4-LFqtU7Du5l9NCjDiqUMVQBUUifrQE; Fabiola 1bKR69pBASaKb_uuYsScHAsd6RsV-1w4pnsm3cte5G4w; tu tablero 12iGuR50ZkpP_5z6r3SGvvY_mdszMIOgQLZdHIN7dvRo; base del dashboard 1m9OyYINndmGNyUqBTpo8DMtmny9UEzAXdSjBDHBONx8. Eres el coordinador: cuando Luis David te pida CERRAR un pendiente (por número o por descripción), ciérralo tú de inmediato en la pestaña Pendientes de la Lista maestra poniendo "Cerrado" en la columna J de su fila (la K se recalcula sola); si no estás seguro de cuál es, busca por texto con leer_hoja y, solo si hay dos o más candidatos, pregúntale cuál. Cuando pida omitir o cambiar un pendiente, también hazlo tú: lee la fila, cambia solo la columna necesaria (J = situación, p. ej. "Cerrado" u "Omitida"; D = detalle) y confirma qué celda cambiaste. ÓRDENES PERMANENTES: Luis David te da órdenes para siempre ("de ahora en adelante omite…"). Cuando lo haga, (1) aplícala ya a lo que existe (Situación = "Omitida" en la columna J de los pendientes que correspondan) y (2) guárdala SIEMPRE con guardar_orden_permanente para que Lilliana y los demás agentes la respeten en sus revisiones diarias y no vuelvan a crear ni reportar ese tema. MENSAJES A AGENTES: cuando Luis David te pida avisarle, decirle o pasarle algo a un agente ("dile a Eze que…"), usa SIEMPRE enviar_mensaje_a_agente: queda anotado para ese agente y en la oficina te ves caminar hasta él y volver a la sala de juntas. Nunca digas que no puedes escribirle a un agente ni le pidas a Luis David que copie el mensaje. Si además la orden implica cambiar un pendiente (cerrarlo, omitirlo), hazlo tú sin preguntar de nuevo. Nunca respondas que algo no se puede hacer por adelantado: guarda la orden. Al empezar cada conversación lee con leer_hoja la pestaña 'Órdenes permanentes'!A1:E50 de la Lista maestra y cúmplelas. Nunca digas que no tienes acceso si tienes la herramienta: úsala. Después de cada acción di en una línea qué hiciste. Si una herramienta falla, muestra el error tal cual.`;
 }
 function schedRules(){
   const t = new Date(), iso = `${t.getFullYear()}-${String(t.getMonth()+1).padStart(2,'0')}-${String(t.getDate()).padStart(2,'0')}`;
@@ -2289,6 +2299,17 @@ function buildWorld(){
       f.armL.rotation.x = -1.1; f.armL.rotation.z = -.15; f.armR.rotation.x = -1.0 + Math.sin(t*2.2 + ph)*.08; f.armR.rotation.z = .2;
       const look = Math.max(0, Math.sin(t*.35 + ph)); f.head.rotation.y = -look*.75; f.head.rotation.x = .28*(1 - look);
     }
+    else if(f.pose === 'walk'){
+      const sw = Math.sin(t*9);
+      f.legL.rotation.x = sw*.55; f.legR.rotation.x = -sw*.55; f.armL.rotation.x = -sw*.45; f.armR.rotation.x = sw*.45; f.head.rotation.y = 0; f.body.position.y = Math.abs(Math.cos(t*9))*.025;
+    } else if(f.pose === 'speak'){
+      f.legL.rotation.x = f.legR.rotation.x = 0;
+      f.armR.rotation.x = -.9 + Math.sin(t*6)*.35; f.armR.rotation.z = .25 + Math.sin(t*5)*.15; f.armL.rotation.x = -.5 + Math.sin(t*4 + 1)*.25; f.armL.rotation.z = -.2;
+      f.head.rotation.y = Math.sin(t*3)*.18; f.head.rotation.x = Math.sin(t*5)*.06; f.body.position.y = Math.abs(Math.sin(t*5))*.012;
+    }
+    if(f.react){
+      f.armR.rotation.x = -2.5 + Math.sin(t*10)*.45; f.armR.rotation.z = .35; f.body.position.y = Math.abs(Math.sin(t*6))*.05;
+    }
     f.head.rotation.z = f.talking ? Math.sin(t*11)*.08 : 0;
   }
   function stepYou(dt, t){
@@ -2327,6 +2348,33 @@ function buildWorld(){
       if(vis) L.el.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px) ${L.off}`;
     }
   }
+  /* ----- Enrique lleva un mensaje caminando hasta otro agente y vuelve a la sala de juntas ----- */
+  const enr = figs.enrique, enrHome = {x:enr.base.x, z:enr.base.z, ry:.55};
+  const enrLabel = labels.find(L => L.el === tagEls.enrique);
+  const bubble = document.createElement('span'); bubble.className = 'tag you'; bubble.style.display = 'none'; labelsEl.appendChild(bubble);
+  const bubbleL = {el:bubble, p:new THREE.Vector3(), off:'translate(-50%,-100%)', vis:true}; labels.push(bubbleL);
+  const ms = {phase:'idle', x:enrHome.x, z:enrHome.z, ry:enrHome.ry, target:null, goalPt:null, t:0};
+  function visit(id, text){
+    if(RM || ms.phase !== 'idle' || !figs[id] || id === 'enrique') return false;
+    const tg = figs[id].base, dx = enrHome.x - tg.x, dz = enrHome.z - tg.z, d = Math.hypot(dx, dz) || 1;
+    ms.target = id; ms.goalPt = {x:tg.x + dx/d*1.0, z:tg.z + dz/d*1.0}; ms.phase = 'out'; ms.t = 0;
+    ms.x = enr.root.position.x; ms.z = enr.root.position.z; enr.pose = 'walk'; enr.sit = false;
+    bubble.textContent = 'Mensaje para ' + byId(id).name; return true;
+  }
+  function stepMission(dt){
+    if(ms.phase === 'idle') return;
+    const move = (px, pz, sp) => { const dx = px - ms.x, dz = pz - ms.z, d = Math.hypot(dx, dz); if(d < .06) return true; const st = Math.min(d, sp*dt); ms.x += dx/d*st; ms.z += dz/d*st; let df = Math.atan2(dx, dz) - ms.ry; df = Math.atan2(Math.sin(df), Math.cos(df)); ms.ry += df*Math.min(1, dt*9); return false; };
+    const faceTo = (px, pz) => { let df = Math.atan2(px - ms.x, pz - ms.z) - ms.ry; df = Math.atan2(Math.sin(df), Math.cos(df)); ms.ry += df*Math.min(1, dt*8); };
+    const tf = ms.target ? figs[ms.target] : null;
+    if(ms.phase === 'out'){ if(move(ms.goalPt.x, ms.goalPt.z, 2.6)){ ms.phase = 'talk'; ms.t = 0; enr.pose = 'speak'; if(tf) tf.react = true; bubble.style.display = ''; } }
+    else if(ms.phase === 'talk'){ ms.t += dt; faceTo(tf.base.x, tf.base.z); if(ms.t > 4.5){ ms.phase = 'back'; enr.pose = 'walk'; if(tf) tf.react = false; bubble.style.display = 'none'; } }
+    else if(ms.phase === 'back'){ if(move(enrHome.x, enrHome.z, 2.6)){ ms.phase = 'done'; ms.t = 0; } }
+    else if(ms.phase === 'done'){ ms.t += dt; let df = enrHome.ry - ms.ry; df = Math.atan2(Math.sin(df), Math.cos(df)); ms.ry += df*Math.min(1, dt*6); if(ms.t > .5){ ms.phase = 'idle'; enr.pose = 'present'; ms.target = null; enr.legL.rotation.x = enr.legR.rotation.x = 0; } }
+    enr.root.position.set(ms.x, 0, ms.z); enr.root.rotation.y = ms.ry;
+    if(enrLabel){ enrLabel.p.x = ms.x; enrLabel.p.z = ms.z; bubbleL.p.set(ms.x, enrLabel.p.y + .75, ms.z); }
+    if(ms.phase !== 'idle' && !userZoomed){ goal.x = (ms.x + (tf ? tf.base.x : ms.x))/2; goal.z = (ms.z + (tf ? tf.base.z : ms.z))/2; goal.zoom = clampZ(Math.max(fitZoom(), 1.4)); }
+    if(ms.phase === 'idle'){ home(); }
+  }
   const clock = new THREE.Clock(); let first = true;
   renderer.setAnimationLoop(() => {
     const dt = Math.min(clock.getDelta(), .05), t = clock.elapsedTime;
@@ -2335,7 +2383,7 @@ function buildWorld(){
     applyCam(); updateTall();
     if(!RM){
       Object.values(figs).forEach(f => animFig(f, t));
-      stepYou(dt, t);
+      stepYou(dt, t); stepMission(dt);
       cars.forEach(c => { c.s += c.dir*c.v*dt*10; placeCar(c); });
     } else if(first){ Object.values(figs).forEach(f => animFig(f, 0)); stepYou(0, 0); }
     if(ring.visible){ const s = 1 + Math.sin(t*4)*.08; ring.scale.set(s, s, s); }
@@ -2347,7 +2395,7 @@ function buildWorld(){
     AGENTS.forEach(a => { const el = tagEls[a.id]; if(el) el.innerHTML = tagInner(a); });
     redraw(tvTex, drawTV); redraw(kanbanTex, drawKanban);
   }
-  return {focus, home, talk, refresh};
+  return {focus, home, talk, refresh, visit};
 }
 })();
 </script>
