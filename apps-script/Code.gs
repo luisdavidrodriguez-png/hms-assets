@@ -28,7 +28,7 @@ var CATALOGO_BASE = [
   ['placa', 'Placa 3.00 × 3.00', 3, 3, 0.2], ['placa', 'Placa 2.70 × 2.70', 2.7, 2.7, 0.2],
   ['placa', 'Placa 2.40 × 2.40', 2.4, 2.4, 0.2], ['placa', 'Placa 3.10 × 3.00', 3.1, 3, 0.2],
   ['caja', 'Caja prefabricada', 2.5, 2.5, 2], ['tubo', 'Tubo de concreto', 2.5, 1.2, 1.2], ['barrera', 'Barrera New Jersey', 2, 0.6, 0.8],
-  ['pc', 'PC 2.40 × 2.40', 2.4, 2.4, 1.15],
+  ['pc', 'Placa de fundación 2.40 × 2.40', 2.4, 2.4, 1.15],
   ['molde', 'Molde (área genérica)', 6, 2, 1.5], ['obsoleto', 'Obsoletos (área genérica)', 6, 2, 1.5],
   ['chatarra', 'Chatarra (área genérica)', 6, 2, 1], ['basura', 'Basura (área genérica)', 4, 2, 1]
 ];

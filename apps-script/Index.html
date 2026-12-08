@@ -749,13 +749,13 @@ function drawMeasures(){ medGroup.clear(); const ul=$("#med-list"); ul.innerHTML
 // Tipos base: piezas de concreto y áreas genéricas (moldes, obsoletos, chatarra, basura) que solo ocupan largo × ancho.
 const GEN={molde:["Molde",0x3f78c2],obsoleto:["Obsoleto",0xe0823a],chatarra:["Chatarra",0x8b5a3a],basura:["Basura",0x6d7377]};
 const GEN_MAT=Object.fromEntries(Object.entries(GEN).map(([k,[,c]])=>[k,new THREE.MeshStandardMaterial({color:c,roughness:.85})]));
-const TIPOS={viga:"Viga techo","viga-p":"Viga puente",columna:"Columna",placa:"Placa",caja:"Caja prefabricada",tubo:"Tubo de concreto",barrera:"Barrera New Jersey",pc:"PC",
+const TIPOS={viga:"Viga techo","viga-p":"Viga puente",columna:"Columna",placa:"Placa",caja:"Caja prefabricada",tubo:"Tubo de concreto",barrera:"Barrera New Jersey",pc:"Placa de fundación",
   molde:"Molde",obsoleto:"Obsoleto",chatarra:"Chatarra",basura:"Basura"};
 // medidas de placas según la reunión con Logística (2 dic); el espesor de 0.20 m y los apilamientos quedan por confirmar
 const CAT_BASE=[
   ["viga","Viga techo",20,.6,1.2],["viga-p","Viga puente",15,.8,1.6],["columna","Columna",9,.6,.6],
   ["placa","Placa 3.00 × 3.00",3,3,.2],["placa","Placa 2.70 × 2.70",2.7,2.7,.2],["placa","Placa 2.40 × 2.40",2.4,2.4,.2],["placa","Placa 3.10 × 3.00",3.1,3,.2],
-  ["caja","Caja prefabricada",2.5,2.5,2],["tubo","Tubo de concreto",2.5,1.2,1.2],["barrera","Barrera New Jersey",2,.6,.8],["pc","PC 2.40 × 2.40",2.4,2.4,1.15],
+  ["caja","Caja prefabricada",2.5,2.5,2],["tubo","Tubo de concreto",2.5,1.2,1.2],["barrera","Barrera New Jersey",2,.6,.8],["pc","Placa de fundación 2.40 × 2.40",2.4,2.4,1.15],
   ["molde","Molde (área genérica)",6,2,1.5],["obsoleto","Obsoletos (área genérica)",6,2,1.5],["chatarra","Chatarra (área genérica)",6,2,1],["basura","Basura (área genérica)",4,2,1]
 ].map(([tipo,name,l,w,h],i)=>({id:"base-"+i,tipo,name,l,w,h,max:null,notas:""}));
 let catalog=SHARED?CAT_BASE.slice():(store.get("hms_cat",null)||CAT_BASE.slice());
@@ -851,7 +851,7 @@ function projMat(p){ if(!projMats[p]){ const i=projs().indexOf(p); projMats[p]=n
 function matFor(e){ const f=$("#f-proj").value; if(f && (e.proj||"")!==f) return FADE; if($("#f-col").value==="proj") return e.proj?projMat(e.proj):CONC; return GEN_MAT[e.tipo]||(e.tipo==="caja"?WALLW:e.tipo==="barrera"?YEL:CONC); }
 const CYLG=new THREE.CylinderGeometry(.5,.5,1,28); CYLG.rotateZ(Math.PI/2); const HOLEG=new THREE.CylinderGeometry(.4,.4,1.01,24); HOLEG.rotateZ(Math.PI/2);
 const BOXG=new THREE.BoxGeometry(1,1,1), BOXE=new THREE.EdgesGeometry(BOXG);
-// PC según PCs_3D.dwg (Fernando): losa 2.40×2.40 (2.35 abajo) × 0.15, pendiente hasta pedestal 1.00×1.00 en 0.30,
+// Placa de fundación según PCs_3D.dwg (Fernando): losa 2.40×2.40 (2.35 abajo) × 0.15, pendiente hasta pedestal 1.00×1.00 en 0.30,
 // pedestal hasta 0.95×0.95 en 1.15 con candelero 0.65 arriba / 0.60 abajo y fondo en 0.25. Perfil [medio lado, altura].
 function pcGeo(){ const P=[[0,0],[1.175,0],[1.2,.15],[.5,.3],[.475,1.15],[.325,1.15],[.3,.25],[0,.25]], C=[[1,1],[-1,1],[-1,-1],[1,-1]], v=[];
   const q=(s,y,c)=>[C[c][0]*s,y,C[c][1]*s];
