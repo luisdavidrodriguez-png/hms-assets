@@ -1,7 +1,21 @@
 # Elementos prefabricados desde DWG
 
 Proceso para pasar al modelo 3D un elemento que manda Fernando Prado (coordinación de dibujo) en DWG.
-Primer caso: `PCs_3D.dwg` → **Placa de fundación 2.40 × 2.40** (tipo `pc`).
+Primer caso: `PCs_3D.dwg` → **Placa de fundación 2.40 × 2.40** (tipo `pc`, forma escrita a mano en `pcGeo()`).
+Segundo lote (9 dic 2026): 13 DXF de Fernando → malla real de cada sólido en `MODELOS` dentro de `Index.html`.
+
+## Camino rápido (DXF con 3DSOLID)
+```
+pip install numpy mapbox_earcut
+python3 generar_modelos.py <carpeta con los DXF>   # escribe modelos.json y medidas.json
+```
+Agregar la pieza nueva a la lista `E` de `generar_modelos.py` (archivo, sólido, clave, nombre, eje largo, eje arriba).
+`mesher.py` lee el ACIS binario (planos, cilindros, toros, aristas rectas y arcos) y lo vuelve triángulos;
+las piezas paradas en el dibujo (columnas, paneles) se acuestan con el eje largo en x.
+Si el DXF trae dos sólidos, usar el del modelspace (el otro es historial de un bloque).
+Después, pegar el JSON en `const MODELOS=` y agregar la pieza a `TIPOS`, `CAT_BASE` y `CATALOGO_BASE`.
+
+## Camino largo (DWG)
 
 1. **Convertir con LibreDWG** (no hace falta AutoCAD). Bajar el release de GitHub
    (`https://github.com/LibreDWG/libredwg/releases`, ftp.gnu.org está bloqueado en la nube),

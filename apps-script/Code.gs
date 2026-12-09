@@ -12,7 +12,7 @@
  *
  * Las columnas nuevas siempre van al final, así una hoja vieja se actualiza sola sin mover datos.
  * El Catalogo se puede editar a mano en la hoja (por ejemplo, llenar apilable_max); la página lo lee al abrir.
- * Tipos válidos en Catalogo.tipo: viga, viga-p, columna, placa, caja, tubo, barrera, pc, molde, obsoleto, chatarra, basura.
+ * Tipos válidos en Catalogo.tipo: viga, viga-p, columna, placa, caja, tubo, barrera, pc, alc, cercha, cercha-r, col-emp, col-mi, col-ml, larguero, panel-v, viga-canoa, viga-nave, viga-ht, viga-tt, viga-ep, molde, obsoleto, chatarra, basura.
  */
 
 var HOJAS = {
@@ -29,6 +29,19 @@ var CATALOGO_BASE = [
   ['placa', 'Placa 2.40 × 2.40', 2.4, 2.4, 0.2], ['placa', 'Placa 3.10 × 3.00', 3.1, 3, 0.2],
   ['caja', 'Caja prefabricada', 2.5, 2.5, 2], ['tubo', 'Tubo de concreto', 2.5, 1.2, 1.2], ['barrera', 'Barrera New Jersey', 2, 0.6, 0.8],
   ['pc', 'Placa de fundación 2.40 × 2.40', 2.4, 2.4, 1.15],
+  ['alc', 'Alcantarilla cuadrada', 3.6, 3.6, 1.15],
+  ['cercha', 'Cercha', 8.16, 0.5, 1.853],
+  ['cercha-r', 'Cercha rellena', 8.16, 0.5, 1.853],
+  ['col-emp', 'Columna emperador', 5.37, 0.75, 0.75],
+  ['col-mi', 'Columna ménsula intermedia', 11.67, 1.15, 0.6],
+  ['col-ml', 'Columna ménsula lateral', 11.38, 0.95, 0.6],
+  ['larguero', 'Larguero', 11.95, 0.35, 0.4],
+  ['panel-v', 'Panel vertical', 11.424, 2.365, 0.28],
+  ['viga-canoa', 'Viga canoa', 10.94, 0.55, 1.2],
+  ['viga-nave', 'Viga nave', 11.43, 0.31, 0.6],
+  ['viga-ht', 'Viga puente hiper T', 25.4, 1.629, 1.125],
+  ['viga-tt', 'Viga techo torre', 30.356, 0.45, 1.5],
+  ['viga-ep', 'Viga de entrepiso', 9.7, 0.558, 0.6],
   ['molde', 'Molde (área genérica)', 6, 2, 1.5], ['obsoleto', 'Obsoletos (área genérica)', 6, 2, 1.5],
   ['chatarra', 'Chatarra (área genérica)', 6, 2, 1], ['basura', 'Basura (área genérica)', 4, 2, 1]
 ];
@@ -48,6 +61,14 @@ function configurar() {
   if (cat.getLastRow() < 2) {
     var filas = CATALOGO_BASE.map(function (c, i) { return ['base-' + i, c[0], c[1], c[2], c[3], c[4], '', '', 'configurar', new Date()]; });
     cat.getRange(2, 1, filas.length, HOJAS.Catalogo.length).setValues(filas);
+  } else {
+    // hoja ya creada: agrega solo las piezas base nuevas (por nombre), sin tocar lo que Logística cambió
+    var hay = {};
+    filas_('Catalogo').forEach(function (f) { hay[String(f.nombre)] = true; });
+    var nuevas = CATALOGO_BASE.filter(function (c) { return !hay[c[1]]; }).map(function (c) {
+      return ['base-' + Utilities.getUuid().slice(0, 8), c[0], c[1], c[2], c[3], c[4], '', '', 'configurar', new Date()];
+    });
+    if (nuevas.length) cat.getRange(cat.getLastRow() + 1, 1, nuevas.length, HOJAS.Catalogo.length).setValues(nuevas);
   }
   version_(true);
 }
