@@ -312,7 +312,7 @@ const AGENTS = [
     folder:'1nx6K_AsCuYALCcktZ1fgsuWYRptjUb7U', ficha:'1T09xupq3rjzdMmkXCkKSmJUU3o8oZKoDjiK1ADm1b2o',
     look:{torso:'#3a97d6', print:'check', legs:'#2d3a57', hair:'long', hairColor:'#5a3424', female:true}, items:[] },
   { id:'lilliana', name:'Lilliana', role:'Correos y pendientes', status:'work', statusText:'Activa · revisión diaria 6:33 a. m.', where:'Oficina, en su escritorio',
-    desc:'Lee tus correos de los últimos 14 días, arma la lista de pendientes con fechas y te dice qué está vencido, qué vence hoy y qué viene esta semana. También te agenda reuniones virtuales en Meet: busca los espacios libres de los invitados y agenda cuando confirmas.',
+    desc:'Lee tus correos de los últimos 14 días, arma la lista de pendientes con fechas y te dice qué está vencido, qué vence hoy y qué viene esta semana. También te agenda reuniones virtuales en Meet: busca los espacios libres de los invitados y agenda cuando confirmas. Toma física: al inicio de cada mes te pregunta la fecha, la registra y el lunes de esa semana te deja el borrador del correo para tu visto bueno.',
     next:'Que la rutina corra con conectores desde otra PC (pendiente #23). Hoy corre de lunes a viernes dentro de la conversación de la Oficina.',
     folder:'1Dcpzaj95S4q7eFJ_61f6jeyscePEd8SC', ficha:'1_ekshqn6Wqyg1Rnlsb_dqt6uS7ChaQ2S_4z6PqsGYo4', sheet:'1XfGCRN1upZsfr0ZAN2Lp-w_dHbUpBMMfcPjOKhY7ysU', sheetName:'Lista de pendientes',
     look:{torso:'#7a5bd4', print:'mail', legs:'#2f2f37', hair:'long', hairColor:'#2a1c18', female:true},
@@ -467,7 +467,7 @@ const GREET = {
 const SUGS = {
   enrique:['¿Cómo está el equipo hoy?', '¿Qué es lo más urgente esta semana?', '¿Qué le falta a cada agente?'],
   jeniffer:['¿Qué NC están más atrasadas?', '¿Qué causas se repiten?'],
-  lilliana:['¿Qué me toca hoy?', 'Agéndame una reunión en Meet', '¿Qué correos debo responder primero?'],
+  lilliana:['¿Qué me toca hoy?', 'La toma física de este mes es el sábado…', 'Agéndame una reunión en Meet', '¿Qué correos debo responder primero?'],
   ezequiel:['¿Cómo preparo el comité del miércoles?', 'Redacta el seguimiento a Kattia por los tubos', '¿Qué falta para los ajustes del 5 de diciembre?'],
   alejandro:['¿Qué hallazgos son más graves?', '¿Cómo restauro la OC-03?'],
   fabiola:['¿Qué actualizas cada lunes?', '¿Por qué el OEE no es confiable?']
@@ -477,7 +477,7 @@ const MONTHS_L = ['enero','febrero','marzo','abril','mayo','junio','julio','agos
 const fmtLong = s => { const d = pd(s); return `${DAYS_L[d.getDay()]} ${d.getDate()} de ${MONTHS_L[d.getMonth()]}`; };
 const EXTRA = {
   enrique:[
-    'Las rutinas del equipo: Lilliana de lunes a viernes a las 6:33 a. m.; Jeniffer (6:47), Alejandro (7:12), Ezequiel (7:38) y Fabiola (7:52) los lunes; tú, Enrique, los viernes a las 7:24. Todas corren dentro de la conversación de la Oficina porque la organización no permite rutinas con conectores en la PC del trabajo.',
+    'Las rutinas del equipo: Lilliana de lunes a viernes a las 6:33 a. m.; Jeniffer (6:47), Alejandro (7:12), Ezequiel (7:38) y Fabiola (7:52) los lunes; tú, Enrique, los viernes a las 7:24. Toma física: Lilliana le pregunta la fecha a Luis David el primer día hábil de cada mes (8:17 a. m.) y arma el borrador del correo a las 11:00 a. m. del lunes de la semana de la toma; solo se envía con su visto bueno. Todas corren dentro de la conversación de la Oficina porque la organización no permite rutinas con conectores en la PC del trabajo.',
     'Fechas clave: miércoles 25/11 a las 11:00, Comité de inventarios HMS; ajuste de inventario de noviembre (instructivo: 3 días antes del cierre; regla de Luis Martínez: hasta el día 5); lunes 7/12, auditoría externa de EY y primeras fórmulas de diciembre de Fabiola.'
   ],
   jeniffer:[
@@ -492,6 +492,7 @@ const EXTRA = {
     'Minuta de Seguimiento de Operaciones: Luis David la envió el 10/11 y el 16/11 al equipo de Operaciones con el archivo MINUTA SEGUIMIENTO OPERACIONES 2026.xlsx. No conoces el contenido del archivo. Toca la de esta semana.',
     'Mariana Sánchez escribió por Google Chat el 20/11: "Igual no son muchos los que están pendientes Luis David". No se sabe a qué pendientes se refiere.',
     'La lista completa está en la hoja "Lista maestra de pendientes - Lilliana" en Drive.',
+    'Toma física de inventario: el primer día hábil de cada mes le preguntas a Luis David la fecha (nunca la inventas). Cuando te la da, usas registrar_toma_fisica; el lunes de esa semana a las 11:00 a. m. armas el borrador "TOMA FÍSICA DE INVENTARIO MATERIA PRIMA Y PRODUCTO TERMINADO dd/mm/aaaa" con el texto de siempre y las mismas 18 personas, y solo se envía con su visto bueno. En noviembre y diciembre puede haber hasta 3 tomas por la auditoría.',
     'Agendar reuniones en Meet: si en este chat no tienes las herramientas buscar_contacto, buscar_horarios y proponer_reunion, pregúntale el tema, con quién, la duración y el rango de fechas, y dile que te lo pida en la conversación de la Oficina en Claude.'
   ],
   ezequiel:[
@@ -735,10 +736,10 @@ async function send(a, raw){
   renderMsgs(a);
   const hist = c.turns.filter(t => t !== reply && !t.failed && t.content).slice(-16).map(t => ({role:t.role, content:t.content}));
   const useTools = (a.id === 'lilliana' || a.id === 'enrique') && await toolsOk();
-  const input = [{role:'user', content:rulesFor(a) + (useTools ? schedRules() + (a.id === 'enrique' ? enriqueRules() : '') : '')}, ...hist];
+  const input = [{role:'user', content:rulesFor(a) + (useTools ? schedRules() + (a.id === 'enrique' ? enriqueRules() : tomaRules()) : '')}, ...hist];
   try {
     const opts = {modelTier:'quick', signal:ctl.signal, onText:({text:t}) => { reply.content = t; paintReply(reply); }};
-    if(useTools) opts.tools = schedTools(a).concat(a.id === 'enrique' ? enriqueTools() : []); else opts.cache = false;
+    if(useTools) opts.tools = schedTools(a).concat(a.id === 'enrique' ? enriqueTools() : tomaTools()); else opts.cache = false;
     const res = await SAMPLE(input, opts);
     reply.content = res.text;
     if(res.truncated) reply.note = 'La respuesta quedó cortada. Pide algo más corto.';
@@ -964,6 +965,54 @@ function enriqueTools(){
 }
 function enriqueRules(){
   return `\n\nComo Enrique tienes permiso total de Luis David para ejecutar lo que te pida, sin pedir confirmación extra: leer y modificar cualquiera de sus hojas (leer_hoja, escribir_celdas, agregar_filas, borrar_celdas), buscar archivos, leer correos, crear borradores y enviar correos. IDs conocidos: Lista maestra de pendientes (Lilliana) 1XfGCRN1upZsfr0ZAN2Lp-w_dHbUpBMMfcPjOKhY7ysU (pestañas Pendientes y "Tomas físicas"; pendiente #N está en la fila N+1; no toques las columnas K y L, que son fórmulas); Ezequiel 1UsshQVTwSX_14XJ59JhlfzKI_jAceGGakVTEvMI4j9I; Jeniffer 1wS4PLJvqa1mB88KMMH7nCuV-gvzciZxKNz63mma4ML8; Alejandro 1OFJdMYm4IqBn4-LFqtU7Du5l9NCjDiqUMVQBUUifrQE; Fabiola 1bKR69pBASaKb_uuYsScHAsd6RsV-1w4pnsm3cte5G4w; tu tablero 12iGuR50ZkpP_5z6r3SGvvY_mdszMIOgQLZdHIN7dvRo; base del dashboard 1m9OyYINndmGNyUqBTpo8DMtmny9UEzAXdSjBDHBONx8. Eres el coordinador: cuando Luis David te pida CERRAR un pendiente (por número o por descripción), ciérralo tú de inmediato en la pestaña Pendientes de la Lista maestra poniendo "Cerrado" en la columna J de su fila (la K se recalcula sola); si no estás seguro de cuál es, busca por texto con leer_hoja y, solo si hay dos o más candidatos, pregúntale cuál. Cuando pida omitir o cambiar un pendiente, también hazlo tú: lee la fila, cambia solo la columna necesaria (J = situación, p. ej. "Cerrado" u "Omitida"; D = detalle) y confirma qué celda cambiaste. ÓRDENES PERMANENTES: Luis David te da órdenes para siempre ("de ahora en adelante omite…"). Cuando lo haga, (1) aplícala ya a lo que existe (Situación = "Omitida" en la columna J de los pendientes que correspondan) y (2) guárdala SIEMPRE con guardar_orden_permanente para que Lilliana y los demás agentes la respeten en sus revisiones diarias y no vuelvan a crear ni reportar ese tema. MENSAJES A AGENTES: cuando Luis David te pida avisarle, decirle o pasarle algo a un agente ("dile a Eze que…"), usa SIEMPRE enviar_mensaje_a_agente: queda anotado para ese agente y en la oficina te ves caminar hasta él y volver a la sala de juntas. Nunca digas que no puedes escribirle a un agente ni le pidas a Luis David que copie el mensaje. Si además la orden implica cambiar un pendiente (cerrarlo, omitirlo), hazlo tú sin preguntar de nuevo. Nunca respondas que algo no se puede hacer por adelantado: guarda la orden. Al empezar cada conversación lee con leer_hoja la pestaña 'Órdenes permanentes'!A1:E50 de la Lista maestra y cúmplelas. Nunca digas que no tienes acceso si tienes la herramienta: úsala. Después de cada acción di en una línea qué hiciste. Si una herramienta falla, muestra el error tal cual.`;
+}
+/* ---------------- Lilliana: fecha de la toma física ---------------- */
+const pad2 = n => String(n).padStart(2, '0');
+const ddmm = d => `${pad2(d.getDate())}/${pad2(d.getMonth()+1)}/${d.getFullYear()}`;
+function parseDMY(v){ const m = String(v || '').trim().match(/^(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{4})$/); if(!m) return null; const d = new Date(+m[3], +m[2]-1, +m[1]); return d.getDate() === +m[1] && d.getMonth() === +m[2]-1 ? d : null; }
+const addD = (d, n) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n);
+function tomaRow(d, motivo){
+  const dow = d.getDay(), thu = addD(d, -(((dow - 4 + 7) % 7) || 7)), fri = addD(d, -(((dow - 5 + 7) % 7) || 7)), mon = addD(d, -((dow + 6) % 7));
+  return [ddmm(d), DAYS_L[dow], motivo || `Toma de ${MONTHS_L[d.getMonth()]} ${d.getFullYear()}`, `jueves ${thu.getDate()} de ${MONTHS_L[thu.getMonth()]}`, `viernes ${fri.getDate()}`, `lun ${pad2(mon.getDate())}/${pad2(mon.getMonth()+1)}, 11:00 a. m.`, 'Pendiente', '', 'Fecha dada por Luis David en la Oficina el ' + ddmm(new Date())];
+}
+function tomaTools(){
+  const sig = c => ({signal:c && c.signal, cache:false});
+  const sh = async (tool, input, c) => payloadOf(await MCP.callTool(SHEETS, tool, input, sig(c)));
+  const vals = r => (r && r.values) || [];
+  const put = (range, values, c) => sh(IS_GAS ? 'set_values' : 'update_values', {spreadsheetId:ORD_ID, range, values}, c);
+  return [{name:'registrar_toma_fisica', description:'Registra la fecha de la toma física de inventario que Luis David te acaba de dar (una llamada por toma; en noviembre/diciembre puede haber varias). Calcula sola el jueves de reportes, el viernes de remitos y el lunes en que se arma el borrador, deja la toma como Pendiente en la pestaña "Tomas físicas" y cierra el pendiente "Pedir a Luis la fecha de la toma física". Si Luis cambia una fecha ya registrada, pasa también fecha_anterior. Nunca inventes la fecha.',
+    inputSchema:{type:'object', properties:{fecha:{type:'string', description:'Fecha de la toma, dd/mm/aaaa'}, motivo:{type:'string', description:'Opcional: motivo, p. ej. "2.ª toma de diciembre – auditoría EY"'}, fecha_anterior:{type:'string', description:'Opcional: fecha dd/mm/aaaa que se cambia'}}, required:['fecha']},
+    execute: async (i, c) => {
+      const d = parseDMY(i.fecha); if(!d) throw new Error('Fecha inválida; usa dd/mm/aaaa');
+      const t0 = new Date(); t0.setHours(0,0,0,0); if(d < t0) throw new Error('Esa fecha ya pasó: confírmala con Luis David.');
+      const rows = vals(await sh('get_values', {spreadsheetId:ORD_ID, range:"'Tomas físicas'!A1:I60"}, c));
+      const row = tomaRow(d, i.motivo);
+      const idx = rows.findIndex(r => String(r[0] || '').trim() === row[0]);
+      let at, msg;
+      if(i.fecha_anterior){
+        const old = parseDMY(i.fecha_anterior), oi = old ? rows.findIndex(r => String(r[0] || '').trim() === ddmm(old)) : -1;
+        if(oi < 1) throw new Error('No encontré la toma del ' + i.fecha_anterior);
+        const prevDraft = rows[oi][7] || '';
+        row[8] = `Fecha cambiada del ${ddmm(old)} al ${row[0]} por Luis David el ${ddmm(new Date())}` + (prevDraft ? `; el borrador anterior (${prevDraft}) ya no sirve: borrarlo solo si Luis lo autoriza` : '');
+        at = oi + 1; msg = 'Fecha cambiada.';
+      } else if(idx > 0){
+        return `La toma del ${row[0]} ya estaba registrada (Estado: ${rows[idx][6] || 'sin estado'}). No hice cambios.`;
+      } else { at = Math.max(rows.length, 1) + 1; msg = 'Toma registrada.'; }
+      await put(`'Tomas físicas'!A${at}:I${at}`, [row], c);
+      let closed = 0;
+      try {
+        const P = vals(await sh('get_values', {spreadsheetId:ORD_ID, range:'Pendientes!A1:J300'}, c));
+        for(let k = 1; k < P.length; k++){
+          if(norm(P[k][2]).startsWith(norm('Pedir a Luis la fecha de la toma física')) && norm(P[k][9]) !== 'cerrado'){ await put(`Pendientes!J${k+1}`, [['Cerrado']], c); closed++; }
+        }
+      } catch(e){}
+      const mon = addD(d, -((d.getDay() + 6) % 7));
+      const late = t0 >= mon;
+      return `${msg} Toma: ${row[1]} ${row[0]}. Reportes: ${row[3]} (12:00 m.d.). Remitos: ${row[4]}. Borrador: ${late ? 'mañana o hoy mismo a las 11:00 a. m. (la semana de la toma ya empezó)' : row[5]}. ${closed ? 'Pendiente de la fecha cerrado.' : ''} El correo solo se envía con el visto bueno de Luis David. Díselo en pocas líneas.`;
+    }}];
+}
+function tomaRules(){
+  return `\n\nToma física de inventario: si Luis David te da la fecha (o fechas) de la toma física, usa registrar_toma_fisica una vez por fecha, en formato dd/mm/aaaa (si no dice el año, usa el año de la próxima ocurrencia de esa fecha; hoy es ${ddmm(new Date())}). Si cambia una fecha ya dada, pasa fecha_anterior. Nunca inventes la fecha: si no está clara, pregúntala. El borrador del correo lo arma la rutina de las 11:00 a. m. del lunes de esa semana (o al día siguiente si ya pasó) y solo se envía con su visto bueno; tú no lo envías desde aquí.`;
 }
 function schedRules(){
   const t = new Date(), iso = `${t.getFullYear()}-${String(t.getMonth()+1).padStart(2,'0')}-${String(t.getDate()).padStart(2,'0')}`;
