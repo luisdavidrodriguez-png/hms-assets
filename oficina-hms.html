@@ -492,7 +492,7 @@ const EXTRA = {
     'Minuta de Seguimiento de Operaciones: Luis David la envió el 10/11 y el 16/11 al equipo de Operaciones con el archivo MINUTA SEGUIMIENTO OPERACIONES 2026.xlsx. No conoces el contenido del archivo. Toca la de esta semana.',
     'Mariana Sánchez escribió por Google Chat el 20/11: "Igual no son muchos los que están pendientes Luis David". No se sabe a qué pendientes se refiere.',
     'La lista completa está en la hoja "Lista maestra de pendientes - Lilliana" en Drive.',
-    'Toma física de inventario: el primer día hábil de cada mes le preguntas a Luis David la fecha (nunca la inventas). Cuando te la da, usas registrar_toma_fisica; el lunes de esa semana a las 11:00 a. m. armas el borrador "TOMA FÍSICA DE INVENTARIO MATERIA PRIMA Y PRODUCTO TERMINADO dd/mm/aaaa" con el texto de siempre y las mismas 18 personas, y solo se envía con su visto bueno. En noviembre y diciembre puede haber hasta 3 tomas por la auditoría.',
+    'Toma física de inventario: el primer día hábil de cada mes le preguntas a Luis David la fecha (nunca la inventas). Cuando te la da, usas registrar_toma_fisica; creas de inmediato el borrador "TOMA FÍSICA DE INVENTARIO MATERIA PRIMA Y PRODUCTO TERMINADO dd/mm/aaaa" con el texto de siempre y las mismas 18 personas, y solo se envía con su visto bueno. En noviembre y diciembre puede haber hasta 3 tomas por la auditoría.',
     'Agendar reuniones en Meet: si en este chat no tienes las herramientas buscar_contacto, buscar_horarios y proponer_reunion, pregúntale el tema, con quién, la duración y el rango de fechas, y dile que te lo pida en la conversación de la Oficina en Claude.'
   ],
   ezequiel:[
@@ -975,12 +975,25 @@ function tomaRow(d, motivo){
   const dow = d.getDay(), thu = addD(d, -(((dow - 4 + 7) % 7) || 7)), fri = addD(d, -(((dow - 5 + 7) % 7) || 7)), mon = addD(d, -((dow + 6) % 7));
   return [ddmm(d), DAYS_L[dow], motivo || `Toma de ${MONTHS_L[d.getMonth()]} ${d.getFullYear()}`, `jueves ${thu.getDate()} de ${MONTHS_L[thu.getMonth()]}`, `viernes ${fri.getDate()}`, `lun ${pad2(mon.getDate())}/${pad2(mon.getMonth()+1)}, 11:00 a. m.`, 'Pendiente', '', 'Fecha dada por Luis David en la Oficina el ' + ddmm(new Date())];
 }
+const TOMA_TO = ['marvin.murillocambronero@holcim.com','luis.solano@holcim.com','maria.espinoza@holcim.com','guillermo.ordenana@holcim.com','victor.gonzalezmorera@holcim.com','jose.rojasz@holcim.com','erikapatricia.barbosazamora@holcim.com','jose.avendanomartinez@holcim.com','luis.villalobosl@holcim.com','valeriagabriela.camacho@holcim.com','susanafatima.chacon@holcim.com','felipe.guzman@holcim.com','kattia.hidalgo@holcim.com','daniela.jimenez@holcim.com','jussan.sandoval@holcim.com','osvaldo.cubillo@holcim.com','luisvianell.martinez@holcim.com','mariana.sanchez1@holcim.com'];
+const TOMA_TPL = "<div dir=\"ltr\"><div><div>Buenas equipo,<br><br>Espero que se encuentren bien.<br><br>Por este medio les informo que la toma física de inventarios rutinaria correspondiente al departamento de Operaciones se realizará el día sábado 14 de Noviembre del 2026, en la mañana.<br><br>Para asegurar que el proceso se realice de forma ordenada y con información confiable, les solicito su colaboración con los siguientes puntos:<br><br>1. Coordinar con sus respectivos equipos de trabajo el personal que estará a cargo del conteo de inventarios en las siguientes áreas:<br><br><ul><li style=\"margin-left:15px\">Acero<\/li><li style=\"margin-left:15px\">Central de Mezclado<\/li><li style=\"margin-left:15px\">Producto Terminado<\/li><\/ul><br>2. Les solicito, por favor, proporcionar los reportes de producción y materias primas correspondientes hasta el jueves 12 de Noviembre. Estos deberán ser entregados el jueves 12 de Noviembre, a más tardar a las 12:00 m.d., con el fin de realizar los procesos de reconciliación y ajustes necesarios previo a la toma física de inventarios.<br><br>3. Es importante tomar las precauciones necesarias para asegurar que todos los registros se encuentren debidamente reportados y actualizados. En el caso de Central de Mezclado, les solicito revisar la información con detalle para evitar reprocesos.<br><br><b>Adicionalmente, se solicita reforzar la aprobación de órdenes de compra, vistos buenos de remitos y reportes de refacturaciones con el fin de evitar atrasos tanto en la solicitud de facturas de transporte como en los ingresos correspondientes.<\/b><br><br>4. En caso de que algún dato quede pendiente de registrar, ya sea por despachos, salidas o ingresos, <b>favor notificarlo por este mismo correo para poder realizar las contemplaciones necesarias<\/b>, tal como se ha venido manejando en procesos anteriores. Si el viernes 13 en la tarde o noche se genera algún movimiento adicional, favor notificarlo también para incluirlo dentro del conteo del sábado.<br><br>5. En cuanto a materias primas, tomar en cuenta lo siguiente:<br><br><ul><li style=\"margin-left:15px\">Acero: <a class=\"gmail_plusreply\" id=\"m_4654032575251598342m_7510459394487922650plusReplyChip-2\" href=\"mailto:jose.avendanomartinez@holcim.com\" target=\"_blank\" contenteditable=\"false\">@Jose Avendaño Martinez<\/a>, favor asegurar que todos los remitos de materiales que ingresen a planta el viernes 13 queden registrados en el sistema. En caso de presentarse alguna excepción, favor comunicarlo por este medio.<\/li><li style=\"margin-left:15px\">Central de Mezclado: <a class=\"gmail_plusreply\" id=\"m_4654032575251598342m_7510459394487922650plusReplyChip-3\" href=\"mailto:guillermo.ordenana@holcim.com\" target=\"_blank\" contenteditable=\"false\">@Guillermo Eduardo Ordeñana Masis<\/a> y <a class=\"gmail_plusreply\" id=\"m_4654032575251598342m_7510459394487922650plusReplyChip-4\" href=\"mailto:marvin.murillocambronero@holcim.com\" target=\"_blank\" contenteditable=\"false\">@Marvin Murillo Cambronero<\/a> , favor asegurar que todos los remitos de cemento y aditivos que ingresen a planta el viernes 13 queden registrados en el sistema. Si existe alguna cantidad que no se logre ingresar, favor notificarlo.<\/li><li style=\"margin-left:15px\"><a class=\"gmail_plusreply\" id=\"m_4654032575251598342m_7510459394487922650plusReplyChip-0\" href=\"mailto:luis.solano@holcim.com\" target=\"_blank\" contenteditable=\"false\">@Luis Diego Solano Orozco<\/a> <a class=\"gmail_plusreply\" id=\"m_4654032575251598342m_7510459394487922650plusReplyChip-1\" href=\"mailto:valeriagabriela.camacho@holcim.com\" target=\"_blank\" contenteditable=\"false\">@Valeria CAMACHO<\/a> Por favor, ayúdennos a asegurar que todos los remitos de agregados que ingresen el viernes 13 queden registrados en el sistema.<\/li><\/ul><br>6. En cuanto a producto terminado industrial, tomar en cuenta lo siguiente:<br><br><\/div><div><ul><li style=\"margin-left:15px\">Salidas de PT: <a class=\"gmail_plusreply\" id=\"m_4654032575251598342m_7510459394487922650plusReplyChip-5\" href=\"mailto:maria.espinoza@holcim.com\" target=\"_blank\" contenteditable=\"false\">@Maria Espinoza<\/a>, favor notificarnos si se realizó algún despacho manual o si se generó la factura de algún camión que quedó cargado, para considerarlo dentro del conteo.<\/li><\/ul><br>Agradezco de antemano su apoyo y colaboración en este proceso. La participación de cada área es fundamental para garantizar la exactitud y confiabilidad de los registros de inventario.<br><br>Quedo atento ante cualquier consulta o información adicional que requieran.<br><br>Saludos,<\/div><\/div><\/div>";
+const capM = m => m.charAt(0).toUpperCase() + m.slice(1);
+function tomaHTML(d, motivo){
+  const dow = d.getDay(), thu = addD(d, -(((dow - 4 + 7) % 7) || 7)), fri = addD(d, -(((dow - 5 + 7) % 7) || 7));
+  let h = TOMA_TPL.split('sábado 14 de Noviembre del 2026').join(`${DAYS_L[dow]} ${d.getDate()} de ${capM(MONTHS_L[d.getMonth()])} del ${d.getFullYear()}`)
+    .split('jueves 12 de Noviembre').join(`jueves ${thu.getDate()} de ${capM(MONTHS_L[thu.getMonth()])}`)
+    .split('viernes 13').join(`viernes ${fri.getDate()}`)
+    .split('conteo del sábado').join(`conteo del ${DAYS_L[dow]}`);
+  if(/auditor|\bEY\b/i.test(motivo || '')) h = h.replace('en la mañana.<br><br>', 'en la mañana.<br><br>Les recuerdo que esta toma física adicional se realiza por la auditoría externa.<br><br>');
+  return h;
+}
 function tomaTools(){
   const sig = c => ({signal:c && c.signal, cache:false});
   const sh = async (tool, input, c) => payloadOf(await MCP.callTool(SHEETS, tool, input, sig(c)));
   const vals = r => (r && r.values) || [];
   const put = (range, values, c) => sh(IS_GAS ? 'set_values' : 'update_values', {spreadsheetId:ORD_ID, range, values}, c);
-  return [{name:'registrar_toma_fisica', description:'Registra la fecha de la toma física de inventario que Luis David te acaba de dar (una llamada por toma; en noviembre/diciembre puede haber varias). Calcula sola el jueves de reportes, el viernes de remitos y el lunes en que se arma el borrador, deja la toma como Pendiente en la pestaña "Tomas físicas" y cierra el pendiente "Pedir a Luis la fecha de la toma física". Si Luis cambia una fecha ya registrada, pasa también fecha_anterior. Nunca inventes la fecha.',
+  const gm = async (tool, input, c) => payloadOf(await MCP.callTool(GMAIL, tool, input, sig(c)));
+  return [{name:'registrar_toma_fisica', description:'Registra la fecha de la toma física de inventario que Luis David te acaba de dar (una llamada por toma; en noviembre/diciembre puede haber varias). Calcula sola el jueves de reportes y el viernes de remitos, la anota en la pestaña "Tomas físicas", CREA DE UNA VEZ el borrador en el Gmail de Luis David (texto de siempre, mismas 18 personas, su firma) y cierra el pendiente "Pedir a Luis la fecha de la toma física". No envía nada. Si Luis cambia una fecha ya registrada, pasa también fecha_anterior. Nunca inventes la fecha.',
     inputSchema:{type:'object', properties:{fecha:{type:'string', description:'Fecha de la toma, dd/mm/aaaa'}, motivo:{type:'string', description:'Opcional: motivo, p. ej. "2.ª toma de diciembre – auditoría EY"'}, fecha_anterior:{type:'string', description:'Opcional: fecha dd/mm/aaaa que se cambia'}}, required:['fecha']},
     execute: async (i, c) => {
       const d = parseDMY(i.fecha); if(!d) throw new Error('Fecha inválida; usa dd/mm/aaaa');
@@ -996,8 +1009,14 @@ function tomaTools(){
         row[8] = `Fecha cambiada del ${ddmm(old)} al ${row[0]} por Luis David el ${ddmm(new Date())}` + (prevDraft ? `; el borrador anterior (${prevDraft}) ya no sirve: borrarlo solo si Luis lo autoriza` : '');
         at = oi + 1; msg = 'Fecha cambiada.';
       } else if(idx > 0){
-        return `La toma del ${row[0]} ya estaba registrada (Estado: ${rows[idx][6] || 'sin estado'}). No hice cambios.`;
+        if(rows[idx][7] && !/^hilo/i.test(rows[idx][7])) return `La toma del ${row[0]} ya tenía borrador en Gmail (${rows[idx][7]}, Estado: ${rows[idx][6] || 'sin estado'}). No hice otro. Pregúntale si quiere enviarlo.`;
+        if(norm(rows[idx][6]).startsWith('enviado')) return `La toma del ${row[0]} ya se envió (${rows[idx][6]}).`;
+        at = idx + 1; msg = 'La toma ya estaba registrada.'; row[2] = rows[idx][2] || row[2]; row[8] = rows[idx][8] || row[8];
       } else { at = Math.max(rows.length, 1) + 1; msg = 'Toma registrada.'; }
+      const subject = `TOMA FÍSICA DE INVENTARIO MATERIA PRIMA Y PRODUCTO TERMINADO ${row[0]}`;
+      const dr = await gm(IS_GAS ? 'draft_mail' : 'create_draft', IS_GAS ? {to:TOMA_TO.join(','), subject, htmlBody:tomaHTML(d, row[2])} : {to:TOMA_TO, subject, htmlBody:tomaHTML(d, row[2]), includeSignature:true}, c);
+      const draftId = (dr && (dr.id || dr.draftId)) || '';
+      if(draftId){ row[6] = 'Borrador listo – esperando visto bueno de Luis'; row[7] = draftId; }
       await put(`'Tomas físicas'!A${at}:I${at}`, [row], c);
       let closed = 0;
       try {
@@ -1006,13 +1025,26 @@ function tomaTools(){
           if(norm(P[k][2]).startsWith(norm('Pedir a Luis la fecha de la toma física')) && norm(P[k][9]) !== 'cerrado'){ await put(`Pendientes!J${k+1}`, [['Cerrado']], c); closed++; }
         }
       } catch(e){}
-      const mon = addD(d, -((d.getDay() + 6) % 7));
-      const late = t0 >= mon;
-      return `${msg} Toma: ${row[1]} ${row[0]}. Reportes: ${row[3]} (12:00 m.d.). Remitos: ${row[4]}. Borrador: ${late ? 'mañana o hoy mismo a las 11:00 a. m. (la semana de la toma ya empezó)' : row[5]}. ${closed ? 'Pendiente de la fecha cerrado.' : ''} El correo solo se envía con el visto bueno de Luis David. Díselo en pocas líneas.`;
-    }}];
+      return `${msg} Toma: ${row[1]} ${row[0]}. Reportes: ${row[3]}, 12:00 m.d. Remitos: ${row[4]}. ` + (draftId ? `Borrador CREADO en Gmail con el asunto "${subject}", para las 18 personas de siempre y con su firma${dr && dr.viewUrl ? ' (' + dr.viewUrl + ')' : ''}.` : 'No se pudo crear el borrador en Gmail; la rutina de las 11:00 a. m. lo arma.') + (closed ? ' Pendiente de la fecha cerrado.' : '') + ' Pregúntale si lo envías; solo se envía con su visto bueno. Díselo en pocas líneas.';
+    }},
+    {name:'enviar_correo_toma_fisica', description:'ENVÍA el borrador ya creado del correo de toma física. Úsala SOLO cuando Luis David diga claramente que lo envíes (visto bueno). fecha = fecha de la toma dd/mm/aaaa.',
+     inputSchema:{type:'object', properties:{fecha:{type:'string'}}, required:['fecha']},
+     execute: async (i, c) => {
+       const d = parseDMY(i.fecha); if(!d) throw new Error('Fecha inválida; usa dd/mm/aaaa');
+       const rows = vals(await sh('get_values', {spreadsheetId:ORD_ID, range:"'Tomas físicas'!A1:I60"}, c));
+       const k = rows.findIndex(r => String(r[0] || '').trim() === ddmm(d));
+       if(k < 1) throw new Error('No hay toma registrada el ' + ddmm(d));
+       if(norm(rows[k][6]).startsWith('enviado')) return `Ese correo ya se envió (${rows[k][6]}).`;
+       const draftId = String(rows[k][7] || '').trim(); if(!draftId || /^hilo/i.test(draftId)) throw new Error('Esa toma no tiene borrador; regístrala primero.');
+       if(IS_GAS) throw new Error('Desde esta versión no puedo enviar borradores; envíalo desde Gmail.');
+       const r = await gm('send_message', {draftId}, c);
+       const t = new Date();
+       await put(`'Tomas físicas'!G${k+1}:H${k+1}`, [[`Enviado ${ddmm(t)} ${pad2(t.getHours())}:${pad2(t.getMinutes())} desde la Oficina`, 'Hilo ' + ((r && r.threadId) || '')]], c);
+       return 'Correo de la toma física enviado a las 18 personas. Confírmaselo en una línea.';
+     }}];
 }
 function tomaRules(){
-  return `\n\nToma física de inventario: si Luis David te da la fecha (o fechas) de la toma física, usa registrar_toma_fisica una vez por fecha, en formato dd/mm/aaaa (si no dice el año, usa el año de la próxima ocurrencia de esa fecha; hoy es ${ddmm(new Date())}). Si cambia una fecha ya dada, pasa fecha_anterior. Nunca inventes la fecha: si no está clara, pregúntala. El borrador del correo lo arma la rutina de las 11:00 a. m. del lunes de esa semana (o al día siguiente si ya pasó) y solo se envía con su visto bueno; tú no lo envías desde aquí.`;
+  return `\n\nToma física de inventario: si Luis David te da la fecha (o fechas) de la toma física, usa registrar_toma_fisica una vez por fecha, en formato dd/mm/aaaa (si no dice el año, usa el año de la próxima ocurrencia de esa fecha; hoy es ${ddmm(new Date())}). Si cambia una fecha ya dada, pasa fecha_anterior. Nunca inventes la fecha: si no está clara, pregúntala. registrar_toma_fisica deja el borrador del correo creado de inmediato en su Gmail (ya conoces el texto de siempre y las 18 personas; nunca le pidas el texto ni la lista). Solo cuando Luis David diga que lo envíes, usa enviar_correo_toma_fisica. Nunca lo envíes sin su visto bueno.`;
 }
 function schedRules(){
   const t = new Date(), iso = `${t.getFullYear()}-${String(t.getMonth()+1).padStart(2,'0')}-${String(t.getDate()).padStart(2,'0')}`;
