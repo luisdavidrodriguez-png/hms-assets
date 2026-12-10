@@ -753,13 +753,12 @@ const TIPOS={viga:"Viga techo","viga-p":"Viga puente",columna:"Columna",placa:"P
   molde:"Molde",obsoleto:"Obsoleto",chatarra:"Chatarra",basura:"Basura"};
 // medidas de placas según la reunión con Logística (2 dic); el espesor de 0.20 m y los apilamientos quedan por confirmar
 const CAT_BASE=[
-  ["viga","Viga techo",20,.6,1.2],["viga-p","Viga puente",15,.8,1.6],["columna","Columna",9,.6,.6],
-  ["placa","Placa 3.00 × 3.00",3,3,.2],["placa","Placa 2.70 × 2.70",2.7,2.7,.2],["placa","Placa 2.40 × 2.40",2.4,2.4,.2],["placa","Placa 3.10 × 3.00",3.1,3,.2],
-  ["caja","Caja prefabricada",2.5,2.5,2],["tubo","Tubo de concreto",2.5,1.2,1.2],["barrera","Barrera New Jersey",2,.6,.8],["pc","Placa de fundación 2.40 × 2.40",2.4,2.4,1.15],
+  ["placa","Placa (a la medida)",3,3,.2],["tubo","Tubo de concreto",2.5,1.2,1.2],["barrera","Barrera New Jersey",2,.6,.8],["pc","Placa de fundación 2.40 × 2.40",2.4,2.4,1.15],
   ["alc","Alcantarilla cuadrada",3.6,3.6,1.15],["cercha","Cercha",8.16,0.5,1.853],["cercha-r","Cercha rellena",8.16,0.5,1.853],["col-emp","Columna emperador",5.37,0.75,0.75],["col-mi","Columna ménsula intermedia",11.67,1.15,0.6],["col-ml","Columna ménsula lateral",11.38,0.95,0.6],["larguero","Larguero",11.95,0.35,0.4],["panel-v","Panel vertical",11.424,2.365,0.28],["viga-canoa","Viga canoa",10.94,0.55,1.2],["viga-nave","Viga nave",11.43,0.31,0.6],["viga-ht","Viga puente hiper T",25.4,1.629,1.125],["viga-tt","Viga techo torre",30.356,0.45,1.5],["viga-ep","Viga de entrepiso",9.7,0.558,0.6],
   ["molde","Molde (área genérica)",6,2,1.5],["obsoleto","Obsoletos (área genérica)",6,2,1.5],["chatarra","Chatarra (área genérica)",6,2,1],["basura","Basura (área genérica)",4,2,1]
 ].map(([tipo,name,l,w,h],i)=>({id:"base-"+i,tipo,name,l,w,h,max:null,notas:""}));
-let catalog=SHARED?CAT_BASE.slice():(store.get("hms_cat",null)||CAT_BASE.slice());
+// fuera de Sheets: siempre el catálogo base al día, más las piezas propias guardadas en este navegador
+let catalog=SHARED?CAT_BASE.slice():CAT_BASE.concat((store.get("hms_cat",null)||[]).filter(c=>!String(c.id).startsWith("base-")));
 const catByName=n=>catalog.find(c=>c.name===n);
 function fillCatalog(){ const sel=$("#el-cat"), prev=sel.value; sel.innerHTML="";
   const groups=[["Piezas",c=>!GEN[c.tipo]],["Moldes, obsoletos y chatarra",c=>!!GEN[c.tipo]]];

@@ -24,10 +24,7 @@ var HOJAS = {
 // Piezas con que arranca la pestaña Catalogo. Placas según la reunión con Logística (2 dic 2026);
 // el espesor de 0.20 m y los máximos de apilamiento quedan para que Logística los confirme en la hoja.
 var CATALOGO_BASE = [
-  ['viga', 'Viga techo', 20, 0.6, 1.2], ['viga-p', 'Viga puente', 15, 0.8, 1.6], ['columna', 'Columna', 9, 0.6, 0.6],
-  ['placa', 'Placa 3.00 × 3.00', 3, 3, 0.2], ['placa', 'Placa 2.70 × 2.70', 2.7, 2.7, 0.2],
-  ['placa', 'Placa 2.40 × 2.40', 2.4, 2.4, 0.2], ['placa', 'Placa 3.10 × 3.00', 3.1, 3, 0.2],
-  ['caja', 'Caja prefabricada', 2.5, 2.5, 2], ['tubo', 'Tubo de concreto', 2.5, 1.2, 1.2], ['barrera', 'Barrera New Jersey', 2, 0.6, 0.8],
+  ['placa', 'Placa (a la medida)', 3, 3, 0.2], ['tubo', 'Tubo de concreto', 2.5, 1.2, 1.2], ['barrera', 'Barrera New Jersey', 2, 0.6, 0.8],
   ['pc', 'Placa de fundación 2.40 × 2.40', 2.4, 2.4, 1.15],
   ['alc', 'Alcantarilla cuadrada', 3.6, 3.6, 1.15],
   ['cercha', 'Cercha', 8.16, 0.5, 1.853],
@@ -46,6 +43,10 @@ var CATALOGO_BASE = [
   ['chatarra', 'Chatarra (área genérica)', 6, 2, 1], ['basura', 'Basura (área genérica)', 4, 2, 1]
 ];
 
+// Piezas base que Luis quitó (10 dic 2026): configurar() las borra de una hoja ya creada.
+var CATALOGO_QUITADO = ['Viga techo', 'Viga puente', 'Columna', 'Placa 3.00 × 3.00', 'Placa 2.70 × 2.70',
+  'Placa 2.40 × 2.40', 'Placa 3.10 × 3.00', 'Caja prefabricada'];
+
 /** Abre la página. */
 function doGet() {
   return HtmlService.createHtmlOutputFromFile('Index')
@@ -62,6 +63,10 @@ function configurar() {
     var filas = CATALOGO_BASE.map(function (c, i) { return ['base-' + i, c[0], c[1], c[2], c[3], c[4], '', '', 'configurar', new Date()]; });
     cat.getRange(2, 1, filas.length, HOJAS.Catalogo.length).setValues(filas);
   } else {
+    var vals = cat.getRange(2, 1, cat.getLastRow() - 1, HOJAS.Catalogo.length).getValues();
+    for (var r = vals.length - 1; r >= 0; r--) {
+      if (CATALOGO_QUITADO.indexOf(String(vals[r][2])) >= 0) cat.deleteRow(r + 2);
+    }
     // hoja ya creada: agrega solo las piezas base nuevas (por nombre), sin tocar lo que Logística cambió
     var hay = {};
     filas_('Catalogo').forEach(function (f) { hay[String(f.nombre)] = true; });
