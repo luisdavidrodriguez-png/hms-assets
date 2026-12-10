@@ -6,7 +6,8 @@
  * cualquier persona coloque. Todos ven los cambios de los demás en pocos segundos.
  *
  * Pestañas que crea solo (si no existen):
- *   Elementos: id | nombre | tipo | largo_m | ancho_m | alto_m | x_m | y_m | rot_grados | autor | actualizado | proyecto | cantidad_pila
+ *   Elementos: id | nombre | tipo | largo_m | ancho_m | alto_m | x_m | y_m | rot_grados | autor | actualizado | proyecto | cantidad_pila | colocado | colocado_por
+ *   (colocado = fecha y hora en que se puso la pieza en el patio; no cambia al moverla o editarla)
  *   Patios:    id | nombre | puntos_json | area_m2 | autor | actualizado | area_abc
  *   Catalogo:  id | tipo | nombre | largo_m | ancho_m | alto_m | apilable_max | notas | autor | actualizado
  *
@@ -16,7 +17,8 @@
  */
 
 var HOJAS = {
-  Elementos: ['id', 'nombre', 'tipo', 'largo_m', 'ancho_m', 'alto_m', 'x_m', 'y_m', 'rot_grados', 'autor', 'actualizado'],
+  Elementos: ['id', 'nombre', 'tipo', 'largo_m', 'ancho_m', 'alto_m', 'x_m', 'y_m', 'rot_grados', 'autor', 'actualizado',
+    'proyecto', 'cantidad_pila', 'colocado', 'colocado_por'],
   Patios: ['id', 'nombre', 'puntos_json', 'area_m2', 'autor', 'actualizado', 'area_abc'],
   Catalogo: ['id', 'tipo', 'nombre', 'largo_m', 'ancho_m', 'alto_m', 'apilable_max', 'notas', 'autor', 'actualizado']
 };
@@ -93,7 +95,8 @@ function obtenerTodo() {
       l: num_(f.largo_m), w: num_(f.ancho_m), h: num_(f.alto_m),
       x: num_(f.x_m), y: num_(f.y_m), rot: num_(f.rot_grados),
       proj: String(f.proyecto || ''), n: Math.max(1, Math.round(num_(f.cantidad_pila) || 1)),
-      autor: String(f.autor || ''), fecha: fecha_(f.actualizado)
+      autor: String(f.autor || ''), fecha: fecha_(f.actualizado),
+      colocado: fecha_(f.colocado), colocado_por: String(f.colocado_por || '')
     };
   });
   var catalogo = filas_('Catalogo').map(function (f) {
@@ -121,7 +124,8 @@ function guardarElemento(e, autor) {
     escribirFila_('Elementos', e.id, [
       e.id, e.name || 'Elemento', e.tipo || 'caja',
       num_(e.l), num_(e.w), num_(e.h), num_(e.x), num_(e.y), num_(e.rot),
-      autorDe_(autor), new Date(), String(e.proj || '').slice(0, 80), Math.max(1, Math.round(num_(e.n) || 1))
+      autorDe_(autor), new Date(), String(e.proj || '').slice(0, 80), Math.max(1, Math.round(num_(e.n) || 1)),
+      e.colocado ? new Date(e.colocado) : new Date(), String(e.colocado_por || autor || '').slice(0, 80)
     ]);
   });
 }

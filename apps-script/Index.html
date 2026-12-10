@@ -109,6 +109,23 @@ ul.list li.grp{font:600 11px var(--sans);text-transform:uppercase;letter-spacing
 .sync .dot{width:8px;height:8px;border-radius:50%;background:var(--muted);flex:none}
 .sync[data-s="ok"] .dot{background:#2e9e5b}.sync[data-s="busy"] .dot{background:var(--warn)}.sync[data-s="err"] .dot{background:var(--danger)}
 .foot{background:var(--panel2)}
+.who{display:flex;align-items:center;gap:10px;background:var(--panel);border:0;border-radius:var(--r);padding:7px 12px 7px 7px;box-shadow:var(--sh);width:max-content;max-width:100%;cursor:pointer;font:500 13px var(--sans);color:var(--fg)}
+.who .av{width:30px;height:30px;border-radius:50%;background:var(--accent);color:#fff;display:grid;place-items:center;font:600 12px var(--sans);flex:none}
+.who[data-none] .av{background:var(--line2)}
+.who small{display:block;font-size:11px;color:var(--muted);text-align:left}
+.who b{display:block;font-weight:600;text-align:left}
+#who-dlg{position:fixed;inset:0;z-index:20;background:rgba(15,30,42,.45);display:grid;place-items:center;padding:16px}
+#who-dlg .box{background:#fff;border-radius:14px;box-shadow:var(--sh);padding:22px;width:min(420px,100%);display:flex;flex-direction:column;gap:12px}
+#who-dlg h2{margin:0;font:600 18px var(--sans)}
+#who-dlg p{margin:0;color:var(--muted);font-size:13.5px;line-height:1.4}
+#who-dlg .pp{display:flex;align-items:center;gap:12px;padding:12px 14px;border:1.5px solid var(--line);border-radius:10px;background:#fff;font:600 15px var(--sans);text-align:left;cursor:pointer}
+#who-dlg .pp:hover{border-color:var(--accent);background:var(--accent-soft)}
+#who-dlg .pp[aria-pressed="true"]{border-color:var(--accent);background:var(--accent-soft)}
+#who-dlg .pp .av{width:38px;height:38px;border-radius:50%;background:var(--brand);color:#fff;display:grid;place-items:center;font:600 13px var(--sans);flex:none}
+.facts{display:grid;grid-template-columns:auto 1fr;gap:6px 12px;font-size:13px;background:var(--panel2);border-radius:8px;padding:10px 12px}
+.facts dt{color:var(--muted)}
+.facts dd{margin:0;font-weight:600;color:var(--fg)}
+.facts dd.big{font:600 15px var(--sans);color:var(--brand2)}
 .status{position:fixed;left:max(12px,env(safe-area-inset-left,0px));bottom:calc(12px + env(safe-area-inset-bottom,0px));display:flex;gap:12px;align-items:center;z-index:4;background:rgba(255,255,255,.92);padding:7px 12px;border-radius:8px;box-shadow:0 1px 4px rgba(15,35,50,.12);font-size:12.5px;color:var(--muted);max-width:calc(100vw - 390px)}
 .status .readout{color:var(--fg);font-size:12px}
 #toast{position:fixed;left:50%;top:calc(16px + env(safe-area-inset-top,0px));transform:translateX(-50%);background:var(--fg);color:#fff;border-radius:8px;padding:10px 16px;font-size:13.5px;z-index:9;box-shadow:var(--sh)}
@@ -128,6 +145,7 @@ ul.list li.grp{font:600 11px var(--sans);text-transform:uppercase;letter-spacing
 
 <div class="rail">
   <div class="brand"><div class="mark">HMS</div><div><b>Distribución de elementos</b><small>Holcim Modular Solutions · planta a escala 1:1</small></div></div>
+  <button class="who" id="who-btn" type="button" data-none><span class="av" id="who-av">?</span><span><small>Usuario</small><b id="who-name">Elegí quién sos</b></span></button>
   <div class="seg" role="toolbar" aria-label="Herramientas">
     <button id="t-nav" aria-pressed="true" title="Tocá un elemento para ver sus opciones"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M5 3l14 8-6 1.8L10 19z"/></svg>Seleccionar</button>
     <button id="t-el" aria-pressed="false" title="Elegí una pieza y tocá el patio"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="8" width="18" height="12" rx="1.5"/><path d="M12 2v8M8 6h8"/></svg>Colocar</button>
@@ -180,7 +198,7 @@ ul.list li.grp{font:600 11px var(--sans);text-transform:uppercase;letter-spacing
       <button id="s-dup"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"/></svg>Otra igual</button>
       <button id="s-del" class="danger"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>Quitar</button>
     </div>
-    <p class="hint" id="s-who"></p>
+    <dl class="facts" id="s-facts"></dl>
   </section>
 
   <section id="sec-med" hidden>
@@ -201,11 +219,16 @@ ul.list li.grp{font:600 11px var(--sans);text-transform:uppercase;letter-spacing
 
   <section class="foot">
     <div class="sync" id="sync" data-s="off"><span class="dot"></span><span id="sync-t">Solo en este navegador</span></div>
-    <label>Tu nombre<input id="autor" type="text" placeholder="Para saber quién colocó cada pieza" maxlength="60"></label>
   </section>
 </aside>
 <div class="status"><span class="readout" id="cur">x — · y —</span><span id="help">Tocá un elemento para ver sus opciones. Arrastrá para girar la vista.</span></div>
 <div id="toast" hidden></div>
+<div id="who-dlg" hidden role="dialog" aria-modal="true" aria-labelledby="who-t"><div class="box">
+  <h2 id="who-t">¿Quién está usando el patio?</h2>
+  <p>Cada pieza que coloqués queda guardada con tu nombre, la fecha y la hora.</p>
+  <div id="who-list" style="display:flex;flex-direction:column;gap:8px"></div>
+  <button id="who-cancel" type="button" style="align-self:flex-end">Cancelar</button>
+</div></div>
 
 <script type="importmap">
 {"imports":{
@@ -263,9 +286,23 @@ const POLL_MS=5000;
 const SHARED = typeof google!=="undefined" && google.script && google.script.run;
 const gs=(fn,...args)=>new Promise((ok,bad)=>google.script.run.withSuccessHandler(ok).withFailureHandler(bad)[fn](...args));
 const newId=()=>(crypto.randomUUID?crypto.randomUUID():Date.now().toString(36)+Math.random().toString(36).slice(2));
-const autorInp=document.getElementById("autor"); autorInp.value=store.get("hms_autor","");
-autorInp.onchange=()=>store.set("hms_autor",autorInp.value.trim());
-const autor=()=>autorInp.value.trim();
+// personas de Logística que pueden colocar y cambiar piezas (Luis, 10 dic)
+const PERSONAS=["Mariana Sánchez","Luis Arturo Villalobos"];
+const iniciales=n=>n.split(/\s+/).filter(Boolean).slice(0,2).map(w=>w[0]).join("").toUpperCase();
+let persona=PERSONAS.includes(store.get("hms_autor",""))?store.get("hms_autor",""):"";
+const autor=()=>persona;
+let whoNext=null;
+function showWho(){ const b=document.getElementById("who-btn"); b.toggleAttribute("data-none",!persona);
+  document.getElementById("who-av").textContent=persona?iniciales(persona):"?"; document.getElementById("who-name").textContent=persona||"Elegí quién sos"; }
+function openWho(then){ whoNext=then||null; const L=document.getElementById("who-list"); L.innerHTML="";
+  for(const n of PERSONAS){ const b=document.createElement("button"); b.type="button"; b.className="pp"; b.setAttribute("aria-pressed",n===persona);
+    b.innerHTML=`<span class="av">${iniciales(n)}</span><span></span>`; b.lastChild.textContent=n;
+    b.onclick=()=>{ persona=n; store.set("hms_autor",n); showWho(); document.getElementById("who-dlg").hidden=true; toast("Hola, "+n.split(" ")[0]); const f=whoNext; whoNext=null; if(f) f(); }; L.append(b); }
+  document.getElementById("who-dlg").hidden=false; L.firstChild.focus(); }
+document.getElementById("who-btn").onclick=()=>openWho();
+document.getElementById("who-cancel").onclick=()=>{ document.getElementById("who-dlg").hidden=true; whoNext=null; };
+const needUser=then=>{ if(persona) return false; openWho(then); return true; };
+showWho();
 let syncVer=null, pending=0, lastErrAt=0;
 function syncState(s,t){ const b=document.getElementById("sync"); b.dataset.s=s; document.getElementById("sync-t").textContent=t; }
 const hhmm=d=>new Date(d).toLocaleTimeString("es-CR",{hour:"2-digit",minute:"2-digit"});
@@ -938,7 +975,7 @@ function drawElems(){ fillProjects(); elGroup.clear(); elems.forEach(e=>elGroup.
   for(const k of keys){ const g=groups[k]; const h=document.createElement("li"); h.className="grp"; h.textContent=`${k||"Sin proyecto"} · ${g.reduce((s,e)=>s+(e.n||1),0)}`; ul.append(h);
     for(const e of g){ const n=e.n||1, c=catByName(e.name), over=c&&c.max&&n>c.max; const col=$("#f-col").value==="proj"&&e.proj?projMat(e.proj).color.getHex():GEN[e.tipo]?GEN[e.tipo][1]:0xb4b7b5;
       const li=document.createElement("li"); li.className="clickable"+(e.id===selId?" sel":"");
-      li.innerHTML=`<span class="sw" style="background:${hex(col)}"></span><span class="t"><b></b><span>${num(e.l)}×${num(e.w)}×${num(e.h)} m${n>1?` · pila de ${n}`:""}${over?` <span class="warn">(máx ${c.max})</span>`:""}</span></span>`;
+      li.innerHTML=`<span class="sw" style="background:${hex(col)}"></span><span class="t"><b></b><span>${num(e.l)}×${num(e.w)}×${num(e.h)} m${n>1?` · pila de ${n}`:""}${(e.colocado||e.fecha)?` · ${lleva(e.colocado||e.fecha,1)}`:""}${over?` <span class="warn">(máx ${c.max})</span>`:""}</span></span>`;
       li.querySelector("b").textContent=e.name;
       li.onclick=()=>{ if(tool!=="nav") setTool("nav"); select(e.id); goalT=W(e.x,e.y); goalD=Math.min(camera.position.distanceTo(controls.target),distFor(60)); };
       ul.append(li); } }
@@ -956,31 +993,42 @@ function showSel(){ const e=selEl(); $("#sec-sel").hidden=!e; $("#sec-list").hid
   if(document.activeElement!==$("#s-proj")) $("#s-proj").value=e.proj||"";
   const n=e.n||1, c=catByName(e.name); $("#s-q").textContent=n;
   $("#s-max").innerHTML=c&&c.max?(n>c.max?`<span class="warn">Pasa el máximo de ${c.max}</span>`:`Máximo ${c.max} por pila`):(n>1?`Alto total ${num(e.h*n)} m`:"+ apila otra igual encima");
-  $("#s-who").textContent=[e.autor&&"Colocado por "+e.autor,e.fecha&&new Date(e.fecha).toLocaleString("es-CR",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"})].filter(Boolean).join(" · "); }
+  const desde=e.colocado||e.fecha, quien=e.colocado_por||e.autor, F=[];
+  if(desde) F.push(["Tiempo en el patio",`<dd class="big">${esc(lleva(desde))}</dd>`],["Colocado el",`<dd>${esc(cuando(desde))}</dd>`]);
+  F.push(["Colocado por",`<dd>${esc(quien||"Sin registrar")}</dd>`]);
+  if(e.fecha&&e.fecha!==desde) F.push(["Último cambio",`<dd>${esc(cuando(e.fecha))}${e.autor?" · "+esc(e.autor):""}</dd>`]);
+  $("#s-facts").innerHTML=F.map(([k,v])=>`<dt>${k}</dt>${v}`).join(""); }
+// fecha legible y tiempo transcurrido
+const cuando=d=>new Date(d).toLocaleString("es-CR",{weekday:"short",day:"numeric",month:"short",year:"numeric",hour:"numeric",minute:"2-digit"});
+function lleva(d,corto){ const m=Math.max(0,Math.floor((Date.now()-new Date(d))/60000)), h=Math.floor(m/60), dd=Math.floor(h/24);
+  if(corto) return dd?dd+" d":h?h+" h":m+" min";
+  if(dd) return `${dd} día${dd===1?"":"s"}${h%24?` y ${h%24} h`:""}`; if(h) return `${h} h${m%60?` ${m%60} min`:""}`; return m<1?"Recién colocado":`${m} min`; }
+setInterval(()=>{ if(selEl()) showSel(); },60000);
 function saveSel(){ const e=selEl(); if(!e) return; e.autor=autor(); e.fecha=now(); saveElemsLocal(); redraw(); push("guardarElemento",e,autor()); }
 function bad(m){ toast(m,"bad"); }
-$("#s-proj").onchange=e=>{ selEl().proj=e.target.value.trim(); saveSel(); };
-$("#s-qp").onclick=()=>{ const e=selEl(); if(!e) return; const c=catByName(e.name), n=(e.n||1)+1; if(c&&c.max&&n>c.max) return bad(`El máximo para esta pieza es ${c.max} por pila.`);
+$("#s-proj").onchange=e=>{ if(needUser()){ e.target.value=selEl().proj||""; return; } selEl().proj=e.target.value.trim(); saveSel(); };
+$("#s-qp").onclick=()=>{ if(needUser()) return; const e=selEl(); if(!e) return; const c=catByName(e.name), n=(e.n||1)+1; if(c&&c.max&&n>c.max) return bad(`El máximo para esta pieza es ${c.max} por pila.`);
   const hit=collide(footprint(e.x,e.y,e.l,e.w,e.rot||0),e.h*n,e.id); if(hit&&hit.o) return bad("Más alta ya choca con algo de arriba (techo o grúa)."); e.n=n; saveSel(); toast(`Pila de ${n}`); };
-$("#s-qm").onclick=()=>{ const e=selEl(); if(!e||(e.n||1)<=1) return; e.n=(e.n||1)-1; saveSel(); };
-$("#s-rot").onclick=()=>{ const e=selEl(); if(!e) return; const r=((e.rot||0)+90)%360; const hit=collide(footprint(e.x,e.y,e.l,e.w,r),e.h*(e.n||1),e.id);
+$("#s-qm").onclick=()=>{ if(needUser()) return; const e=selEl(); if(!e||(e.n||1)<=1) return; e.n=(e.n||1)-1; saveSel(); };
+$("#s-rot").onclick=()=>{ if(needUser()) return; const e=selEl(); if(!e) return; const r=((e.rot||0)+90)%360; const hit=collide(footprint(e.x,e.y,e.l,e.w,r),e.h*(e.n||1),e.id);
   if(hit) return bad(hit.e?`Girada choca con ${hit.e.name}.`:"Girada choca con algo del plano."); e.rot=r; saveSel(); };
-$("#s-move").onclick=()=>{ const e=selEl(); if(!e) return; moveId=e.id; moveRot=e.rot||0; buildGhost(); toast("Tocá el nuevo lugar. R la gira, Esc cancela."); };
-$("#s-dup").onclick=()=>{ const e=selEl(); if(!e) return; const c=catByName(e.name); setTool("el"); if(c) pickCat(c.id);
+$("#s-move").onclick=()=>{ if(needUser()) return; const e=selEl(); if(!e) return; moveId=e.id; moveRot=e.rot||0; buildGhost(); toast("Tocá el nuevo lugar. R la gira, Esc cancela."); };
+$("#s-dup").onclick=()=>{ if(needUser()) return; const e=selEl(); if(!e) return; const c=catByName(e.name); setTool("el"); if(c) pickCat(c.id);
   $("#el-l").value=e.l; $("#el-w").value=e.w; $("#el-h").value=e.h; if(e.proj){ $("#el-proj").value=e.proj; store.set("hms_proj",e.proj); }
   elRot=e.rot||0; $("#el-rot-v").textContent=elRot+"°"; buildGhost(); toast("Tocá dónde va la otra pieza igual."); };
 function confirmDel(b){ if(b.dataset.arm) return true; b.dataset.arm=1; const t=b.lastChild.textContent; b.lastChild.textContent="¿Seguro?"; setTimeout(()=>{ delete b.dataset.arm; b.lastChild.textContent=t; },2500); return false; }
-$("#s-del").onclick=ev=>{ if(!confirmDel(ev.currentTarget)) return; const i=elems.findIndex(x=>x.id===selId); if(i<0) return; const [x]=elems.splice(i,1); selId=null; saveElemsLocal(); redraw(); push("borrarElemento",x.id); toast("Elemento quitado"); };
+$("#s-del").onclick=ev=>{ if(needUser()) return; if(!confirmDel(ev.currentTarget)) return; const i=elems.findIndex(x=>x.id===selId); if(i<0) return; const [x]=elems.splice(i,1); selId=null; saveElemsLocal(); redraw(); push("borrarElemento",x.id); toast("Elemento quitado"); };
 $("#s-close").onclick=()=>select(null);
 const elemAt=p=>{ for(let i=elems.length-1;i>=0;i--){ const e=elems[i]; if(inPoly(p.x,p.y,footprint(e.x,e.y,e.l,e.w,e.rot||0))) return e.id; } return null; };
 const pickEl=ev=>{ const r=renderer.domElement.getBoundingClientRect(); ndc.set((ev.clientX-r.left)/r.width*2-1,-(ev.clientY-r.top)/r.height*2+1); ray.setFromCamera(ndc,camera);
   const hit=ray.intersectObjects(elGroup.children,true).find(h=>h.object.isMesh); let o=hit&&hit.object; while(o&&!o.userData.id) o=o.parent; return o?o.userData.id:null; };
 // colocar o apilar donde está el fantasma
 function place(){ const st=ghostState; if(!st) return; if(st.s==="bad") return bad(st.msg);
+  if(needUser(place)) return;
   const proj=$("#el-proj").value.trim();
   if(!proj){ const i=$("#el-proj"); i.classList.remove("need"); void i.offsetWidth; i.classList.add("need"); i.focus(); return bad("Antes de colocar, escribí para qué proyecto va."); }
   if(st.s==="stack"){ const t=st.stack; t.n=(t.n||1)+1; if(!t.proj) t.proj=proj; t.autor=autor(); t.fecha=now(); saveElemsLocal(); redraw(); push("guardarElemento",t,autor()); toast(`Apilado: pila de ${t.n}`); return; }
-  const d=dims(); const el={id:newId(),name:d.name,tipo:d.tipo,l:d.l,w:d.w,h:d.h,n:1,proj,x:+fmt(st.x),y:+fmt(st.y),rot:st.rot,autor:autor(),fecha:now()};
+  const d=dims(); const el={id:newId(),name:d.name,tipo:d.tipo,l:d.l,w:d.w,h:d.h,n:1,proj,x:+fmt(st.x),y:+fmt(st.y),rot:st.rot,autor:autor(),fecha:now(),colocado:now(),colocado_por:autor()};
   elems.push(el); saveElemsLocal(); redraw(); push("guardarElemento",el,autor()); toast(`${d.name} colocada · ${proj}`); }
 
 // pointer handling (click = press+release without drag)
