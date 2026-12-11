@@ -509,9 +509,13 @@ const SHEET_TEX=corrugatedTex();
 function sheetMat(w,h){ const t=SHEET_TEX.clone(); t.needsUpdate=true; t.repeat.set(w/6,1); return new THREE.MeshStandardMaterial({map:t,roughness:.8}); }
 function rail(a,b,group){ const L=Math.hypot(b[0]-a[0],b[1]-a[1]); const m=new THREE.Mesh(new THREE.BoxGeometry(L,.18,.35),DARK); m.position.copy(W((a[0]+b[0])/2,(a[1]+b[1])/2,.09)); m.rotation.y=Math.atan2(b[1]-a[1],b[0]-a[0]); m.receiveShadow=true; group.add(m); }
 // riel de la Kunz: canal a ras de piso de 80 cm con platinas de acero a los lados y el riel en el centro (Luis, 11 dic, fotos)
+const Y_RIEL_S=310.2;
 function railKunz(a,b,group){ const L=Math.hypot(b[0]-a[0],b[1]-a[1]), ang=Math.atan2(b[1]-a[1],b[0]-a[0]), c=W((a[0]+b[0])/2,(a[1]+b[1])/2,0);
   const canal=new THREE.Mesh(new THREE.BoxGeometry(L,.012,.80),new THREE.MeshStandardMaterial({color:0x8d9295,roughness:.6,metalness:.2}));
-  canal.position.copy(c); canal.position.y=.006; canal.rotation.y=ang; canal.receiveShadow=true; canal.userData.obst=true; group.add(canal);
+  canal.position.copy(c); canal.position.y=.006; canal.rotation.y=ang; canal.receiveShadow=true; canal.userData={obst:true,lbl:"choca con el riel de la Kunz"}; group.add(canal);
+  // margen libre de 25 cm a cada lado del canal, adentro y afuera de la Kunz (Luis, 11 dic). Invisible; solo cuenta para los choques.
+  const mg=new THREE.Mesh(new THREE.BoxGeometry(L,.05,.80+2*.25)); mg.visible=false; mg.position.copy(c); mg.position.y=.025; mg.rotation.y=ang;
+  mg.userData={obst:true,nosnap:true,lbl:"queda a menos de 25 cm del riel de la Kunz"}; group.add(mg);
   for(const dz of [-.4,.4]){ const borde=new THREE.Mesh(new THREE.BoxGeometry(L,.014,.02),DARK); borde.position.copy(c); borde.position.y=.007; borde.rotation.y=ang; borde.translateZ(dz); group.add(borde); }
   const riel=new THREE.Mesh(new THREE.BoxGeometry(L,.03,.07),DARK); riel.position.copy(c); riel.position.y=.015; riel.rotation.y=ang; group.add(riel); }
 // White yard gantry: bridge spans across the two rails (plan y), travels along x. One leg braced with a diagonal strut, cantilevers both sides, railing on top, yellow spreader beam.
@@ -569,13 +573,14 @@ function siteExtras(){ const g=new THREE.Group(); g.name="extras";
   barrierRow([52.4,229],[52.4,304],g);
   // fila de New Jersey pegada al riel sur de la Kunz (y 310), del lado de las naves, desde donde empieza el riel (Luis, 11 dic: sin paso
   // peatonal, sin la fila pegada a la Nave 1 y sin las barreras al oeste del riel).
-  barrierRow([55,309.0],[115.5,309.0],g); /* barrier row at y226 removed (Luis, 27 nov) */
+  barrierRow([55,Y_RIEL_S-1.0],[115.5,Y_RIEL_S-1.0],g); /* barrier row at y226 removed (Luis, 27 nov) */
   // yellow railings along the casting beds inside the halls
   for(const x of [56,64]) railing([x,229.5],[x,303.5],g); // Naves 1 y 2 sin barandas internas (Luis, 25 nov)
   // zebra crossings on the internal road
   zebra(46,300,0,10,4,g); zebra(46,240,0,10,4,g); /* paso peatonal en (60,312) quitado: no existe (Luis, 11 dic) */
   // crane rails taken from the plan (layer "Riel")
-  railKunz([55,310],[157,310],g); railKunz([55,340],[157,340],g); // Patio 1 yard gantry (Kunz)
+  // Luis (11 dic, medido): entre los bordes de adentro de los dos canales hay 29 m → riel sur en y 310.2 (canal 309.8-310.6), norte en 340 (canal 339.6)
+  railKunz([55,Y_RIEL_S],[157,Y_RIEL_S],g); railKunz([55,340],[157,340],g); // Patio 1 yard gantry (Kunz)
   const R=[
     [[48.5,227],[48.5,301]],[[68.6,227],[68.6,305.92]],[[92.1,227],[92.1,305.92]],[[115.4,227],[115.4,305.92]], // halls 1 & 2 (terminan en la columna, Luis 11 dic)
     [[53,226.6],[150,226.6]],[[53,209.4],[150,209.4]], [[150.6,88],[150.6,226]],[[169.6,88],[169.6,232]], // Tubos y Prefa, Losa Lex
@@ -618,7 +623,7 @@ function siteExtras(){ const g=new THREE.Group(); g.name="extras";
         for(const t of [0,.5,1]){ const po=new THREE.Mesh(new THREE.BoxGeometry(.045,.95,.045),MET); po.position.copy(W(xBot+run*t,yy,H*t+.475)); g.add(po); } }
       const top=new THREE.Mesh(new THREE.BoxGeometry(.35,.04,yb-ya),MET); top.position.copy(W(xTop+.175,(ya+yb)/2,H-.02)); g.add(top); } }
   // white yard gantry on the Patio 1 rails, south leg next to the halls (position along the rails is approximate)
-  gantryY(66,310,340,10.5,g);
+  gantryY(66,Y_RIEL_S,340,10.5,g);
   // gantries of Patio 4 and Patio 6: girders where the plan draws them (x 99.6 y134.8-167.8; x 94.8 y80.8-113.9), legs on the rails (Luis, 26 nov)
   gantryY(99.6,142.3,160,10.5,g,7.6); gantryY(94.8,88,106.3,10.5,g,7.35);
   // white sheet building beside the north leg (approximate)
