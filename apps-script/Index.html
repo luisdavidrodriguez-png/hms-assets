@@ -535,8 +535,7 @@ function oficinasYAlmacen(d){ const g=new THREE.Group();
     g.add(prism([[17.39,320.8],[31.8,320.8],[31.8,324],[33.5,324],[33.5,331],[16.46,331]],.04,GR));
     const sd=box(2.2,.06,1.2,CLv); sd.position.copy(W(30.7,324.6,.03)); g.add(sd);
     const TR=new THREE.MeshStandardMaterial({color:0x7a6a55,roughness:.9}), LF=new THREE.MeshStandardMaterial({color:0x3f7f35,roughness:.85,side:THREE.DoubleSide});
-    for(const [x,y,hh] of [[32.6,325.3,3.2],[26.0,329.6,4.2],[25.2,325.2,2.6],[22.6,327.6,3.0]]){ /* sin árboles junto a la cerca (Luis) */ const t=new THREE.Mesh(new THREE.CylinderGeometry(.12,.18,hh,8),TR); t.position.copy(W(x,y,hh/2)); g.add(t);
-      for(let k=0;k<8;k++){ const f=new THREE.Mesh(new THREE.PlaneGeometry(1.7,.45),LF); const a=k*Math.PI/4; f.position.copy(W(x+Math.cos(a)*.8,y+Math.sin(a)*.8,hh-.15)); f.rotation.order="YXZ"; f.rotation.y=-a; f.rotation.z=-.45; g.add(f); } }
+    // sin palmas ni árboles en la zona verde (Luis, v100)
     // cerca de malla ciclón con tubos galvanizados en el borde oeste de la zona verde (Luis, foto de referencia)
     { const a=[17.39,320.8], b=[16.46,331], L=Math.hypot(b[0]-a[0],b[1]-a[1]), ang=Math.atan2(b[1]-a[1],b[0]-a[0]), Hc=2.0;
       const GV=new THREE.MeshStandardMaterial({color:0xb9c0c4,metalness:.7,roughness:.35});
