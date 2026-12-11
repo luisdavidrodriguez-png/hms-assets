@@ -655,9 +655,12 @@ function oficinasYAlmacen(d){ const g=new THREE.Group();
     const tr=new THREE.Mesh(new THREE.CylinderGeometry(.08,.1,.7,8),new THREE.MeshStandardMaterial({color:0x5b4632})); tr.position.copy(W(cx,cy,.5)); g.add(tr);
     const bu=new THREE.Mesh(new THREE.SphereGeometry(.75,18,14),new THREE.MeshStandardMaterial({color:0x2f6d2b,roughness:.9})); bu.scale.set(1,.75,1); bu.position.copy(W(cx,cy,1.3)); bu.castShadow=true; g.add(bu);
     for(const [dx,dy] of [[-.7,.3],[.7,-.2]]){ const m=new THREE.Mesh(new THREE.ConeGeometry(.3,.8,9),new THREE.MeshStandardMaterial({color:0x5f8f45,roughness:.9})); m.position.copy(W(cx+dx,cy+dy,.55)); g.add(m); }
-    const HY=new THREE.MeshBasicMaterial({color:0xe9b80f}); const x0=39.9, x1=42.9, y0=315.2, y1=317.8;
-    for(const [xa,ya,xb,yb] of [[x0,y0,x1,y0],[x0,y1,x1,y1],[x0,y0,x0,y1],[x1,y0,x1,y1]]){ const Lh=Math.hypot(xb-xa,yb-ya); const l=new THREE.Mesh(new THREE.BoxGeometry(Lh,.01,.12),HY); l.position.copy(W((xa+xb)/2,(ya+yb)/2,.02)); l.rotation.y=Math.atan2(yb-ya,xb-xa); g.add(l); }
-    for(let x=x0+.4;x<x1;x+=.5){ const l=new THREE.Mesh(new THREE.BoxGeometry(Math.hypot(.6,y1-y0)*.98,.01,.1),HY); l.position.copy(W(x,(y0+y1)/2,.02)); l.rotation.y=Math.atan2(y1-y0,.6); g.add(l); } }
+    // franja amarilla tipo escalera pintada en el piso (Luis, foto): de la punta norte de la fila de afuera al este y luego al sur hacia el paso peatonal
+    const HY=new THREE.MeshBasicMaterial({color:0xe9b80f}), wS=.55;
+    const R=[[XF+6.8,318.25],[42.3,318.25],[41.8,Y_ENT+1.3]];
+    for(let k=0;k<R.length-1;k++){ const [xa,ya]=R[k], [xb,yb]=R[k+1], Ls=Math.hypot(xb-xa,yb-ya), a=Math.atan2(yb-ya,xb-xa), nx=-Math.sin(a), ny=Math.cos(a);
+      for(const sg of [-1,1]){ const l=new THREE.Mesh(new THREE.BoxGeometry(Ls+wS*(k?0:1),.01,.12),HY); l.position.copy(W((xa+xb)/2+nx*sg*wS/2,(ya+yb)/2+ny*sg*wS/2,.02)); l.rotation.y=a; g.add(l); }
+      for(let t=.25;t<Ls;t+=.4){ const r=new THREE.Mesh(new THREE.BoxGeometry(.13,.01,wS),HY); r.position.copy(W(xa+(xb-xa)*t/Ls,ya+(yb-ya)*t/Ls,.02)); r.rotation.y=a; g.add(r); } } }
   // New Jersey frente a la esquina de las oficinas
   g.add(barrier(41.6,323.8,90,2));
   // nada se coloca en la acera, el paso peatonal, las filas de barreras ni frente a la rampa
