@@ -502,6 +502,14 @@ function holcimSignTex(){ const c=document.createElement("canvas"); c.width=640;
   x.fillStyle="#ffffff"; x.fillRect(78,74,44,22);
   x.fillStyle="#1d3b74"; x.font="bold 92px Arial, Helvetica, sans-serif"; x.textBaseline="middle"; x.fillText("HOLCIM",182,90);
   const t=new THREE.CanvasTexture(c); t.colorSpace=THREE.SRGBColorSpace; return t; }
+function pasoSignTex(){ const c=document.createElement("canvas"); c.width=300; c.height=380; const x=c.getContext("2d");
+  x.fillStyle="#f6f7f6"; x.fillRect(0,0,300,380);
+  x.fillStyle="#f2c418"; x.strokeStyle="#111"; x.lineWidth=6; x.beginPath(); x.moveTo(150,22); x.lineTo(222,140); x.lineTo(78,140); x.closePath(); x.fill(); x.stroke();
+  x.fillStyle="#111"; x.beginPath(); x.arc(150,72,9,0,7); x.fill(); x.fillRect(144,84,12,34);
+  x.textAlign="center"; x.font="bold 34px Arial"; x.fillText("PASO PEATONAL",150,190); x.font="bold 22px Arial"; x.fillText("USO OBLIGATORIO EPP",150,226);
+  x.fillStyle="#1d3b8a"; for(const [cx,cy] of [[75,275],[125,275],[175,275],[225,275],[110,330],[190,330]]){ x.beginPath(); x.arc(cx,cy,22,0,7); x.fill(); }
+  const gr=x.createLinearGradient(0,0,300,0); gr.addColorStop(0,"#7cc142"); gr.addColorStop(1,"#1b9ad6"); x.fillStyle=gr; x.fillRect(0,366,300,14);
+  const t=new THREE.CanvasTexture(c); t.colorSpace=THREE.SRGBColorSpace; return t; }
 function gridTex(color="#2e9e4f",step=8){ const c=document.createElement("canvas"); c.width=c.height=64; const x=c.getContext("2d");
   x.strokeStyle=color; x.lineWidth=2; for(let i=0;i<=64;i+=step){ x.beginPath(); x.moveTo(i,0); x.lineTo(i,64); x.stroke(); x.beginPath(); x.moveTo(0,i); x.lineTo(64,i); x.stroke(); }
   const t=new THREE.CanvasTexture(c); t.wrapS=t.wrapT=THREE.RepeatWrapping; return t; }
@@ -519,7 +527,22 @@ function oficinasYAlmacen(d){ const g=new THREE.Group();
   const H=4.2, Y_ENT=Y_RIEL_S-1.67, ym=(274.1+320.8)/2, LA=320.8-274.1;
   const NAVY=new THREE.MeshStandardMaterial({color:0x1d2f72,roughness:.6});
   const bt=corrugatedTex("#24398a","rgba(6,14,50,.55)",24); bt.repeat.set(1/1.2,1/H); const BL=new THREE.MeshStandardMaterial({map:bt,roughness:.55});
-  g.add(prism(A,H,BL));
+  const XR=XF-3.2, YR=316.0; // rincón techado al norte del almacén (paredes blancas, cuarto eléctrico, pila), bajo el alero hasta las oficinas
+  g.add(prism([[17.39,320.8],[XR,320.8],[XR,YR],[XF,YR],[XF,274.1],[21.7,273.5]],H,BL));
+  { const WW=new THREE.MeshStandardMaterial({color:0xeceeed,roughness:.85}), DK=new THREE.MeshStandardMaterial({color:0x22282c,roughness:.5});
+    const ws=box(XF-XR,H-.6,.04,WW); ws.position.copy(W((XF+XR)/2,YR+.02,(H-.6)/2)); g.add(ws);           // pared sur del rincón (mira al norte)
+    const ww=box(.04,H-.6,320.8-YR,WW); ww.position.copy(W(XR+.02,(YR+320.8)/2,(H-.6)/2)); g.add(ww);       // pared del fondo (mira al este)
+    for(const x of [XR+.7,XR+1.4,XR+2.1]){ const v=box(.3,.3,.03,DK); v.position.copy(W(x,YR+.05,2.0)); g.add(v); } // tres ventanitas
+    const op=box(.05,2.2,1.4,DK); op.position.copy(W(XR+.05,YR+1.2,1.1)); g.add(op);                     // pasillo hacia adentro
+    const dr=box(.05,2.1,.9,new THREE.MeshStandardMaterial({color:0x9da3a6,roughness:.4,metalness:.3})); dr.position.copy(W(XR+.06,YR+3.6,1.05)); g.add(dr); // puerta del cuarto eléctrico
+    const vn=box(.04,.3,.3,DK); vn.position.copy(W(XR+.05,YR+2.6,2.0)); g.add(vn);
+    const pi=box(.45,.12,.6,new THREE.MeshStandardMaterial({color:0xc9cdcf,metalness:.5,roughness:.35})); pi.position.copy(W(XR+.3,YR+2.6,.85)); g.add(pi); // pila para lavarse
+    for(const dy of [-.25,.25]){ const pt=box(.04,.8,.04,new THREE.MeshStandardMaterial({color:0x1d2f72})); pt.position.copy(W(XR+.45,YR+2.6+dy,.4)); g.add(pt); }
+    const ba=new THREE.Mesh(new THREE.CylinderGeometry(.28,.28,.9,14),DK); ba.position.copy(W(XR+.4,YR+4.4,.45)); g.add(ba);  // basurero
+    // pieza de lámina azul inclinada en la esquina (más ancha arriba)
+    const bg=new THREE.BufferGeometry(); bg.setAttribute("position",new THREE.Float32BufferAttribute([XF-.6,0,-(YR+.03), XF,0,-(YR+.03), XF,H-.3,-(YR+.03), XF-.6,0,-(YR+.03), XF,H-.3,-(YR+.03), XF-1.7,H-.3,-(YR+.03)],3)); bg.computeVertexNormals();
+    g.add(new THREE.Mesh(bg,new THREE.MeshStandardMaterial({color:0x24398a,roughness:.55,side:THREE.DoubleSide})));
+    const ap=box(XF-XR,.04,320.8-YR,new THREE.MeshStandardMaterial({color:0xb9bbb8,roughness:.95})); ap.position.copy(W((XF+XR)/2,(YR+320.8)/2,.02)); g.add(ap); }
   // techo de lámina blanca a dos aguas (cumbrera a lo largo del edificio) con alero hacia el patio y banda azul
   const cx=24.9, run=XF+.7-cx, rise=1.0; g.add(gableRoofOn(offsetPoly(A,.7),cx,H,rise,run));
   for(const [p0,p1] of [[[21.7,273.5],[XF,274.1]],[[17.39,320.8],[XF,320.8]]]){ const tg=new THREE.BufferGeometry();
@@ -532,8 +555,8 @@ function oficinasYAlmacen(d){ const g=new THREE.Group();
     const GL=new THREE.MeshStandardMaterial({color:0x4f5d68,roughness:.15,metalness:.45});
     const gl=new THREE.Mesh(new THREE.BoxGeometry(.04,2.65,LS),GL); gl.position.copy(W(XF+.3,ymS,2.32)); gl.rotation.z=tilt; g.add(gl);
     const MU=new THREE.MeshStandardMaterial({color:0x8d969b,roughness:.5,metalness:.4});
-    for(let y=yS0+.1;y<=yS1;y+=1.6){ const m=new THREE.Mesh(new THREE.BoxGeometry(.06,2.65,.06),MU); m.position.copy(W(XF+.32,y,2.32)); m.rotation.z=tilt; g.add(m); }
-    const tr=new THREE.Mesh(new THREE.BoxGeometry(.06,.06,LS),MU); tr.position.copy(W(XF+.3,ymS,2.0)); tr.rotation.z=tilt; g.add(tr); }
+    for(let y=yS0+.1;y<=yS1;y+=.8){ const m=new THREE.Mesh(new THREE.BoxGeometry(.06,2.65,.06),MU); m.position.copy(W(XF+.32,y,2.32)); m.rotation.z=tilt; g.add(m); }
+    for(const [dx,z] of [[.17,1.55],[.43,2.95]]){ const tr=new THREE.Mesh(new THREE.BoxGeometry(.06,.06,LS),MU); tr.position.copy(W(XF+dx,ymS,z)); g.add(tr); } }
   // entrada: puertas de vidrio, alero blanco sobre dos postes y rótulo HOLCIM encima; letrero del almacén sobre la puerta
   { const fr=box(.06,2.45,2.0,new THREE.MeshStandardMaterial({color:0xa7adb0,metalness:.5,roughness:.4})); fr.position.copy(W(XF+.03,Y_ENT,1.225)); g.add(fr);
     const dg=box(.04,2.3,1.8,new THREE.MeshStandardMaterial({color:0x33414b,roughness:.15,metalness:.5})); dg.position.copy(W(XF+.07,Y_ENT,1.15)); g.add(dg);
@@ -549,7 +572,10 @@ function oficinasYAlmacen(d){ const g=new THREE.Group();
     const mp=new THREE.Mesh(new THREE.PlaneGeometry(2.2,2.0),MM); mp.rotation.y=Math.PI/2; mp.position.copy(W(XF+.85,Y_ENT+2.4,1.12)); g.add(mp); }
   // acera de concreto a lo largo de la fachada con bordillo amarillo
   const CL=new THREE.MeshStandardMaterial({color:0xc4c6c3,roughness:.95});
-  { const ac=box(2.2,.12,LA,CL); ac.position.copy(W(XF+1.1,ym,.06)); g.add(ac); const bo=box(.12,.14,LA,YEL); bo.position.copy(W(XF+2.14,ym,.07)); g.add(bo); }
+  const YAS=Y_ENT-1.0, YAN=Y_ENT+1.0; // acera ancha (con jaulas) solo al sur de la entrada; al norte, franja angosta con bordillo amarillo pegada a la pared
+  { const L1=YAS-274.1; const ac=box(2.2,.12,L1,CL); ac.position.copy(W(XF+1.1,(274.1+YAS)/2,.06)); g.add(ac); const bo=box(.12,.14,L1,YEL); bo.position.copy(W(XF+2.14,(274.1+YAS)/2,.07)); g.add(bo);
+    const L2=YR-YAN; const an=box(.5,.12,L2,CL); an.position.copy(W(XF+.25,(YAN+YR)/2,.06)); g.add(an); const b2=box(.1,.14,L2,YEL); b2.position.copy(W(XF+.5,(YAN+YR)/2,.07)); g.add(b2);
+    const ea=box(2.2,.06,YAN-YAS,CL); ea.position.copy(W(XF+1.1,Y_ENT,.03)); g.add(ea); }
   // jaulas verdes de malla (cilindros, estañones, tanques) frente a los ventanales, al sur de la entrada; rejilla amarilla del desagüe
   { const yc0=294.5, yc1=Y_ENT-1.3, n=Math.max(1,Math.round((yc1-yc0)/2.3)), Lm=(yc1-yc0)/n, D=1.1, Hc=1.9;
     const GM=new THREE.MeshStandardMaterial({color:0x2c9a4b,roughness:.5,metalness:.3});
@@ -567,35 +593,65 @@ function oficinasYAlmacen(d){ const g=new THREE.Group();
   // paso peatonal rayado a lo largo de la fachada (de x XF+2.2 a XF+3.5) y fila de New Jersey del lado de la calle;
   // en la entrada el paso que viene de la Kunz entra por un portón de dos puertitas; ahí el piso es una rampita de concreto con líneas amarillas
   const ZM=new THREE.MeshStandardMaterial({color:0xf4f4f2,roughness:1});
-  for(let y=276.2;y<319.2;y+=.4){ if(Math.abs(y-Y_ENT)<1.0) continue; const z=new THREE.Mesh(new THREE.PlaneGeometry(1.1,.2),ZM); z.rotation.x=-Math.PI/2; z.position.copy(W(XF+2.85,y,.015)); z.receiveShadow=true; g.add(z); }
+  for(let y=276.2;y<YR;y+=.4){ if(Math.abs(y-Y_ENT)<1.0) continue; const n=y>Y_ENT; const z=new THREE.Mesh(new THREE.PlaneGeometry(n?2.5:1.1,.2),ZM); z.rotation.x=-Math.PI/2; z.position.copy(W(n?XF+1.95:XF+2.85,y,.015)); z.receiveShadow=true; g.add(z); }
   { const pd=box(1.3,.04,1.9,CL); pd.position.copy(W(XF+2.85,Y_ENT,.02)); g.add(pd);
     const LIN=new THREE.MeshBasicMaterial({color:0xe9b80f}); for(const dy of [-.95,.95]){ const l=new THREE.Mesh(new THREE.BoxGeometry(1.3,.01,.1),LIN); l.position.copy(W(XF+2.85,Y_ENT+dy,.045)); g.add(l); } }
   barrierRow([XF+3.8,276],[XF+3.8,Y_ENT-.95],g); barrierRow([XF+3.8,Y_ENT+.95],[XF+3.8,316.6],g);
   puertitas(g,XF+3.8,Y_ENT-.9,Y_ENT+.9);
-  // jardinera con bordillo amarillo, arbusto redondo y dos matas, al final de la fila (frente a la rampa de las oficinas)
-  { const pl=box(2.3,.18,2.1,YEL); pl.position.copy(W(XF+4.7,317.75,.09)); g.add(pl);
-    const so=box(2.1,.2,1.9,new THREE.MeshStandardMaterial({color:0x5d4a36,roughness:1})); so.position.copy(W(XF+4.7,317.75,.1)); g.add(so);
-    const LF=new THREE.MeshStandardMaterial({color:0x2f6d2b,roughness:.9});
-    const tr=new THREE.Mesh(new THREE.CylinderGeometry(.07,.09,.5,8),new THREE.MeshStandardMaterial({color:0x5b4632})); tr.position.copy(W(XF+4.6,317.8,.45)); g.add(tr);
-    const bu=new THREE.Mesh(new THREE.SphereGeometry(.8,18,14),LF); bu.scale.set(1,.85,1); bu.position.copy(W(XF+4.6,317.8,1.3)); bu.castShadow=true; g.add(bu);
-    for(const [dx,dy] of [[-.7,-.6],[.75,.55]]){ const m=new THREE.Mesh(new THREE.ConeGeometry(.28,.9,9),new THREE.MeshStandardMaterial({color:0x4f8a3a,roughness:.9})); m.position.copy(W(XF+4.6+dx,317.8+dy,.65)); g.add(m); } }
-  // rampa de concreto con baranda amarilla a lo largo de la cara sur de las oficinas: sube hacia el este y termina en un descanso
-  { const a=[XF,320.8], b=[39.4,322.4], L=Math.hypot(b[0]-a[0],b[1]-a[1]), ux=(b[0]-a[0])/L, uy=(b[1]-a[1])/L, nx=uy, ny=-ux, Wd=1.3, h=.45;
-    const s0=1.9, s1=s0+3.6, s2=L; // empieza donde termina el paso peatonal
-    const sh=new THREE.Shape([new THREE.Vector2(0,0),new THREE.Vector2(s2-s0,0),new THREE.Vector2(s2-s0,h),new THREE.Vector2(s1-s0,h)]);
-    const rg=new THREE.ExtrudeGeometry(sh,{depth:Wd,bevelEnabled:false}); const rm=withEdges(new THREE.Mesh(rg,CL),25);
-    rm.position.copy(W(a[0]+ux*s0,a[1]+uy*s0,0)); rm.rotation.y=Math.atan2(uy,ux); g.add(rm);
-    const P=(s,o)=>[a[0]+ux*s+nx*o,a[1]+uy*s+ny*o], zr=s=>s<s1?h*(s-s0)/(s1-s0):h, YR=YEL;
-    for(let s=s0+.1;s<=s2;s+=1.2){ const p=P(s,Wd-.06), z0=zr(s); const po=new THREE.Mesh(new THREE.BoxGeometry(.06,1.0,.06),YR); po.position.copy(W(p[0],p[1],z0+.5)); g.add(po); }
-    for(const dz of [1.0,.5]){ for(const [sa,sb] of [[s0+.1,s1],[s1,s2]]){ const pa=P(sa,Wd-.06), pb=P(sb,Wd-.06), za=zr(sa)+dz, zb=zr(sb)+dz, Lr=Math.hypot(sb-sa,zb-za);
-        const r=new THREE.Mesh(new THREE.BoxGeometry(Lr,.05,.05),YR); r.position.copy(W((pa[0]+pb[0])/2,(pa[1]+pb[1])/2,(za+zb)/2)); r.rotation.order="YXZ"; r.rotation.y=Math.atan2(uy,ux); r.rotation.z=Math.atan2(zb-za,sb-sa); g.add(r); } }
-    // rótulo verde de punto de reunión en un poste, al final del paso peatonal
-    const pp=box(.06,2.3,.06,new THREE.MeshStandardMaterial({color:0x9aa0a3,metalness:.5})); pp.position.copy(W(XF+2.0,319.6,1.15)); g.add(pp);
-    const sg=box(.5,.5,.04,new THREE.MeshStandardMaterial({color:0x1d9a4c,roughness:.5})); sg.position.copy(W(XF+2.0,319.58,2.05)); g.add(sg); }
-  // New Jersey amarilla con muescas frente a la esquina de las oficinas
+  // corral de la entrada: New Jersey atravesada al sur y baranda al norte, de la fila hacia la calle (fotos)
+  g.add(barrier(XF+3.8+1.3,Y_ENT-1.25,0,2)); railing([XF+3.8+.3,Y_ENT+1.05],[XF+3.8+2.3,Y_ENT+1.05],g,1.0);
+  // segunda fila de New Jersey del lado de la calle, al norte de la entrada
+  barrierRow([XF+6.6,Y_ENT+1.4],[XF+6.6,Y_ENT+9.4],g);
+  // cadena amarilla de la punta norte de la fila de adentro a la esquina del almacén
+  { const CH=new THREE.MeshStandardMaterial({color:0xf0c419,roughness:.5,metalness:.3}); const c=new THREE.CatmullRomCurve3([W(XF+3.8,316.55,.75),W(XF+1.9,316.3,.35),W(XF+.05,316.05,.8)]);
+    g.add(new THREE.Mesh(new THREE.TubeGeometry(c,24,.025,6),CH)); }
+  // cara sur de las oficinas (de la esquina del almacén al este): jardinera de piedra volcánica pegada a la pared, rampa que baja al
+  // rincón del almacén, corredor alto con bordillo y baranda amarilla, y tres gradas amarillas que bajan al patio (fotos)
+  { const a=[XF,320.8], b=[39.4,322.4], L=Math.hypot(b[0]-a[0],b[1]-a[1]), ux=(b[0]-a[0])/L, uy=(b[1]-a[1])/L, nx=uy, ny=-ux, h=.45, ang=Math.atan2(uy,ux);
+    const P=(s,o)=>[a[0]+ux*s+nx*o,a[1]+uy*s+ny*o];
+    const put=(m,s,o,z)=>{ const q=P(s,o); m.position.copy(W(q[0],q[1],z)); m.rotation.y=ang; g.add(m); return m; };
+    const RS0=-2.4, RS1=2.8, RO0=.75, RO1=2.15, PE=2.4;          // rampa (s de -2.4 a 2.8) y corredor (de 2.8 al final, 2.4 m de ancho)
+    // ventanas oscuras con zócalo de piedra y puerta en la cara sur
+    for(const [sc,w] of [[3.6,1.8],[6.2,1.4]]) put(box(w,1.7,.05,new THREE.MeshStandardMaterial({color:0x1c2328,roughness:.3,metalness:.3})),sc,.04,h+1.15);
+    put(box(1.0,2.2,.05,new THREE.MeshStandardMaterial({color:0x3a464e,roughness:.3,metalness:.3})),4.95,.04,h+1.1);
+    // jardinera pegada a la pared (bordillo amarillo, piedra roja, matas)
+    put(box(-RS0+RS1,.32,RO0,YEL),(RS0+RS1)/2,RO0/2,.16); put(box(-RS0+RS1-.12,.05,RO0-.12,new THREE.MeshStandardMaterial({color:0x6b3a2c,roughness:1})),(RS0+RS1)/2,RO0/2,.33);
+    for(let s=RS0+.5;s<RS1;s+=.9){ const m=new THREE.Mesh(new THREE.ConeGeometry(.22,.55,7),new THREE.MeshStandardMaterial({color:0x3f8a3a,roughness:.9})); put(m,s,RO0/2,.6); }
+    // rampa: sube hacia el este hasta el nivel del corredor
+    { const sh=new THREE.Shape([new THREE.Vector2(0,0),new THREE.Vector2(RS1-RS0,0),new THREE.Vector2(RS1-RS0,h)]);
+      const rg=new THREE.ExtrudeGeometry(sh,{depth:RO1-RO0,bevelEnabled:false}); const rm=withEdges(new THREE.Mesh(rg,CL),25);
+      const q=P(RS0,RO0); rm.position.copy(W(q[0],q[1],0)); rm.rotation.y=ang; g.add(rm); }
+    // corredor alto con bordillo amarillo
+    put(box(L-RS1,h,PE,CL),(RS1+L)/2,PE/2,h/2); put(box(L-RS1,.04,.15,YEL),(RS1+L)/2,PE-.08,h+.005);
+    // tres gradas amarillas en la orilla del corredor, cerca de la rampa
+    for(let k=0;k<3;k++){ const st=box(1.1,h*(3-k)/3,.3,YEL); put(st,RS1+.75,PE+.15+k*.3,h*(3-k)/6); }
+    // barandas: por fuera de la rampa (inclinada) y por la orilla del corredor
+    const zr=s=>s<=RS0?0:s>=RS1?h:h*(s-RS0)/(RS1-RS0);
+    const post=(s,o)=>{ const z=zr(Math.min(s,RS1)); const m=new THREE.Mesh(new THREE.BoxGeometry(.06,1.0,.06),YEL); const q=P(s,o); m.position.copy(W(q[0],q[1],(s>=RS1?h:z)+.5)); g.add(m); };
+    const rail=(sa,sb,oa,ob,za,zb)=>{ const pa=P(sa,oa), pb=P(sb,ob), Lh=Math.hypot(pb[0]-pa[0],pb[1]-pa[1]), Lr=Math.hypot(Lh,zb-za); const r=new THREE.Mesh(new THREE.BoxGeometry(Lr,.05,.05),YEL);
+      r.position.copy(W((pa[0]+pb[0])/2,(pa[1]+pb[1])/2,(za+zb)/2)); r.rotation.order="YXZ"; r.rotation.y=Math.atan2(pb[1]-pa[1],pb[0]-pa[0]); r.rotation.z=Math.atan2(zb-za,Lh); g.add(r); };
+    for(let s=RS0+.15;s<RS1;s+=1.3) post(s,RO1-.05); post(RS1,RO1-.05);
+    for(const dz of [1.0,.5]) rail(RS0+.15,RS1,RO1-.05,RO1-.05,zr(RS0+.15)+dz,h+dz);
+    rail(RS1,RS1,RO1-.05,PE-.05,h+1.0,h+1.0); rail(RS1,RS1,RO1-.05,PE-.05,h+.5,h+.5); post(RS1,PE-.05);
+    for(let s=RS1+1.5;s<=L;s+=1.4) post(s,PE-.05); post(L,PE-.05);
+    for(const dz of [1.0,.5]) rail(RS1+1.5,L,PE-.05,PE-.05,h+dz,h+dz);
+    // rótulo "Paso peatonal - uso obligatorio EPP" en un poste, al pie de la rampa
+    { const q=P(.3,RO1+.5); const pp=box(.06,2.2,.06,new THREE.MeshStandardMaterial({color:0x9aa0a3,metalness:.5})); pp.position.copy(W(q[0],q[1],1.1)); g.add(pp);
+      const sm=[WHITE,WHITE,WHITE,WHITE,new THREE.MeshStandardMaterial({map:pasoSignTex(),roughness:.5}),WHITE];
+      const sg=new THREE.Mesh(new THREE.BoxGeometry(.75,.95,.04),sm); sg.position.copy(W(q[0],q[1],1.75)); sg.rotation.y=ang+Math.PI*.15; g.add(sg); } }
+  // jardinera con bordillo amarillo y arbusto podado redondo sobre tronco, al este del corredor; zona rayada amarilla al sur
+  { const cx=41.4, cy=320.2; const pl=box(2.2,.16,1.8,YEL); pl.position.copy(W(cx,cy,.08)); g.add(pl);
+    const so=box(2.0,.18,1.6,new THREE.MeshStandardMaterial({color:0x5d4a36,roughness:1})); so.position.copy(W(cx,cy,.09)); g.add(so);
+    const tr=new THREE.Mesh(new THREE.CylinderGeometry(.08,.1,.7,8),new THREE.MeshStandardMaterial({color:0x5b4632})); tr.position.copy(W(cx,cy,.5)); g.add(tr);
+    const bu=new THREE.Mesh(new THREE.SphereGeometry(.75,18,14),new THREE.MeshStandardMaterial({color:0x2f6d2b,roughness:.9})); bu.scale.set(1,.75,1); bu.position.copy(W(cx,cy,1.3)); bu.castShadow=true; g.add(bu);
+    for(const [dx,dy] of [[-.7,.3],[.7,-.2]]){ const m=new THREE.Mesh(new THREE.ConeGeometry(.3,.8,9),new THREE.MeshStandardMaterial({color:0x5f8f45,roughness:.9})); m.position.copy(W(cx+dx,cy+dy,.55)); g.add(m); }
+    const HY=new THREE.MeshBasicMaterial({color:0xe9b80f}); const x0=39.9, x1=42.9, y0=316.4, y1=319.0;
+    for(const [xa,ya,xb,yb] of [[x0,y0,x1,y0],[x0,y1,x1,y1],[x0,y0,x0,y1],[x1,y0,x1,y1]]){ const Lh=Math.hypot(xb-xa,yb-ya); const l=new THREE.Mesh(new THREE.BoxGeometry(Lh,.01,.12),HY); l.position.copy(W((xa+xb)/2,(ya+yb)/2,.02)); l.rotation.y=Math.atan2(yb-ya,xb-xa); g.add(l); }
+    for(let x=x0+.4;x<x1;x+=.5){ const l=new THREE.Mesh(new THREE.BoxGeometry(Math.hypot(.6,y1-y0)*.98,.01,.1),HY); l.position.copy(W(x,(y0+y1)/2,.02)); l.rotation.y=Math.atan2(y1-y0,.6); g.add(l); } }
+  // New Jersey frente a la esquina de las oficinas
   g.add(barrier(41.6,323.8,90,2));
-  // nada se coloca en la acera, el paso peatonal ni la fila de barreras
-  { const P=[[XF,274.1],[XF+4.1,274.1],[XF+4.1,320.8],[XF,320.8]]; P.lbl="queda en la acera del almacén de repuestos"; OBST_EXTRA.push(P); }
+  // nada se coloca en la acera, el paso peatonal, las filas de barreras ni frente a la rampa
+  { const P=[[XF,274.1],[XF+4.1,274.1],[XF+4.1,Y_ENT-1.4],[XF+7.0,Y_ENT-1.4],[XF+7.0,YR+3.0],[XF,YR+3.0]]; P.lbl="queda en la acera del almacén de repuestos"; OBST_EXTRA.push(P); }
   return g; }
 // ---------- yard furniture seen in the photos ----------
 function jerseyGeo(){ const s=new THREE.Shape([new THREE.Vector2(-.3,0),new THREE.Vector2(.3,0),new THREE.Vector2(.3,.08),new THREE.Vector2(.13,.3),new THREE.Vector2(.1,.8),new THREE.Vector2(-.1,.8),new THREE.Vector2(-.13,.3),new THREE.Vector2(-.3,.08)]);
