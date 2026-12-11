@@ -598,8 +598,7 @@ function oficinasYAlmacen(d){ const g=new THREE.Group();
     const LIN=new THREE.MeshBasicMaterial({color:0xe9b80f}); for(const dy of [-.95,.95]){ const l=new THREE.Mesh(new THREE.BoxGeometry(1.3,.01,.1),LIN); l.position.copy(W(XF+2.85,Y_ENT+dy,.045)); g.add(l); } }
   barrierRow([XF+3.8,276],[XF+3.8,Y_ENT-.95],g); barrierRow([XF+3.8,Y_ENT+.95],[XF+3.8,316.6],g);
   puertitas(g,XF+3.8,Y_ENT-.9,Y_ENT+.9);
-  // corral de la entrada: New Jersey atravesada al sur y baranda al norte, de la fila hacia la calle (fotos)
-  g.add(barrier(XF+3.8+1.3,Y_ENT-1.25,0,2)); railing([XF+3.8+.3,Y_ENT+1.05],[XF+3.8+2.3,Y_ENT+1.05],g,1.0);
+  // sin corral en la entrada: la barrera atravesada y la baranda no van (Luis, v94)
   // segunda fila de New Jersey del lado de la calle, al norte de la entrada
   barrierRow([XF+6.6,Y_ENT+1.4],[XF+6.6,Y_ENT+9.4],g);
   // cara sur de las oficinas (de la esquina del almacén al este): jardinera de piedra volcánica pegada a la pared, rampa que baja al
@@ -662,7 +661,7 @@ function oficinasYAlmacen(d){ const g=new THREE.Group();
   // New Jersey frente a la esquina de las oficinas
   g.add(barrier(41.6,323.8,90,2));
   // nada se coloca en la acera, el paso peatonal, las filas de barreras ni frente a la rampa
-  { const P=[[XF,274.1],[XF+4.1,274.1],[XF+4.1,Y_ENT-1.4],[XF+7.0,Y_ENT-1.4],[XF+7.0,YR+3.0],[XF,YR+3.0]]; P.lbl="queda en la acera del almacén de repuestos"; OBST_EXTRA.push(P); }
+  { const P=[[XF,274.1],[XF+4.1,274.1],[XF+4.1,Y_ENT+1.2],[XF+7.0,Y_ENT+1.2],[XF+7.0,YR+3.0],[XF,YR+3.0]]; P.lbl="queda en la acera del almacén de repuestos"; OBST_EXTRA.push(P); }
   return g; }
 // ---------- yard furniture seen in the photos ----------
 function jerseyGeo(){ const s=new THREE.Shape([new THREE.Vector2(-.3,0),new THREE.Vector2(.3,0),new THREE.Vector2(.3,.08),new THREE.Vector2(.13,.3),new THREE.Vector2(.1,.8),new THREE.Vector2(-.1,.8),new THREE.Vector2(-.13,.3),new THREE.Vector2(-.3,.08)]);
