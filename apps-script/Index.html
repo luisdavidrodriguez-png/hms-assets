@@ -431,14 +431,16 @@ function nave(d){ const g=new THREE.Group(); const p=d.pts, h=d.alto;
     frameOnPolygon(g,[[x0,y0],[x1,y0],[x1,y1],[x0,y1]],h);
     const n=Math.round(L/7.9); for(let i=1;i<n;i++){ const t=i/n; // transverse roof beams
       if(alongX){ const x=x0+lx*t; beamPP([x,y0],[x,y1],h-.45,.9,.4,g); } else { const y=y0+ly*t; beamPP([x0,y],[x1,y],h-.45,.9,.4,g); } }
+    // Nave 1: el último tramo al norte (junto al riel de la Kunz) es solo columnas y vigas, sin techo (Luis, 11 dic, fotos)
+    const sinTecho=/Nave 1/.test(d.nombre||"")&&!alongX?ly/n:0; const ry1=y1-sinTecho, Lr=L-sinTecho;
     const ov=1.2; const roofShape=new THREE.Shape([new THREE.Vector2(-span/2-ov,0),new THREE.Vector2(-span/2-ov,.25),new THREE.Vector2(0,rise+.25),new THREE.Vector2(span/2+ov,.25),new THREE.Vector2(span/2+ov,0),new THREE.Vector2(0,rise)]);
-    const rg=new THREE.ExtrudeGeometry(roofShape,{depth:L+2*ov,bevelEnabled:false}); rg.translate(0,0,-(L+2*ov)/2);
+    const rg=new THREE.ExtrudeGeometry(roofShape,{depth:Lr+2*ov,bevelEnabled:false}); rg.translate(0,0,-(Lr+2*ov)/2);
     const roof=withEdges(new THREE.Mesh(rg,ROOF),5);
-    const cor=[]; const m=Math.round(L/1.0);
-    for(let i=0;i<=m;i++){ const z=-(L+2*ov)/2+i*(L+2*ov)/m; cor.push(-span/2-ov,.27,z, 0,rise+.27,z, 0,rise+.27,z, span/2+ov,.27,z); }
+    const cor=[]; const m=Math.round(Lr/1.0);
+    for(let i=0;i<=m;i++){ const z=-(Lr+2*ov)/2+i*(Lr+2*ov)/m; cor.push(-span/2-ov,.27,z, 0,rise+.27,z, 0,rise+.27,z, span/2+ov,.27,z); }
     const cg=new THREE.BufferGeometry(); cg.setAttribute("position",new THREE.Float32BufferAttribute(cor,3));
     roof.add(new THREE.LineSegments(cg,new THREE.LineBasicMaterial({color:0xc9cfd2})));
-    roof.position.copy(W((x0+x1)/2,(y0+y1)/2,h)); if(alongX) roof.rotation.y=Math.PI/2; g.add(roof);
+    roof.position.copy(W((x0+x1)/2,(y0+ry1)/2,h)); if(alongX) roof.rotation.y=Math.PI/2; g.add(roof);
   } else { frameOnPolygon(g,p,h); const slab=prism(p,.35,ROOF); slab.position.y=h; g.add(slab); }
   return g; }
 function bloque(d){ const g=new THREE.Group(); g.add(prism(d.pts,d.alto,WALLW)); const r=prism(d.pts,.3,ROOF); r.position.y=d.alto; g.add(r); return g; }
