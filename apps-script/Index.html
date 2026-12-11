@@ -584,11 +584,13 @@ function siteExtras(){ const g=new THREE.Group(); g.name="extras";
     const ZM=new THREE.MeshStandardMaterial({color:0xf4f4f2,roughness:1}); for(let x=xW+.2;x<xW+3.0;x+=.4){ const z=new THREE.Mesh(new THREE.PlaneGeometry(.2,ancho-.2),ZM); z.rotation.x=-Math.PI/2; z.position.copy(W(x,(yA+yB)/2,.03)); z.receiveShadow=true; g.add(z); }
     // una New Jersey de lado (a lo largo de y) pegada a la cara este de la columna de la esquina, que cierra entre la columna y el pasillo (Luis, 11 dic, foto)
     { const y0=305.92, y1=y0+2; /* arranca a media columna y llega casi a la punta de la fila del pasillo (Luis) */ g.add(barrier(xE+.36+.30,(y0+y1)/2,90,2)); OBST_EXTRA.push([[xE+.36,y0],[xE+.96,y0],[xE+.96,y1],[xE+.36,y1]]); }
+    // paso peatonal que sigue del pasillo al oeste, cruzando la calle, hasta la pared de las oficinas (x ≈ 32.6) (Luis, 11 dic)
+    { const yc=(yA+yB)/2, xO=32.6; for(let x=xW-.3;x>xO+.2;x-=.6){ const z=new THREE.Mesh(new THREE.PlaneGeometry(.3,2.0),ZM); z.rotation.x=-Math.PI/2; z.position.copy(W(x,yc,.03)); z.receiveShadow=true; g.add(z); } }
     const P=[[xW,yS0],[xE,yS0],[xE,yB+.6],[xW,yB+.6]];  P.lbl="queda en el pasillo peatonal"; OBST_EXTRA.push(P); } /* barrier row at y226 removed (Luis, 27 nov) */
   // yellow railings along the casting beds inside the halls
   for(const x of [56,64]) railing([x,229.5],[x,303.5],g); // Naves 1 y 2 sin barandas internas (Luis, 25 nov)
   // zebra crossings on the internal road
-  zebra(46,300,0,10,4,g); zebra(46,240,0,10,4,g); /* paso peatonal en (60,312) quitado: no existe (Luis, 11 dic) */
+  zebra(46,240,0,10,4,g); /* paso en (46,300) quitado: no existe (Luis, 11 dic) */ /* paso peatonal en (60,312) quitado: no existe (Luis, 11 dic) */
   // crane rails taken from the plan (layer "Riel")
   // Luis (11 dic, medido): de la cara de las columnas de las naves (y 306.28) a la fila de New Jersey hay 3 m, la fila va pegada al canal
   // del riel sur, y entre los bordes de adentro de los dos canales hay 29 m → riel sur y 310.28, riel norte y 340.08
