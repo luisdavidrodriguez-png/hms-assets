@@ -587,7 +587,11 @@ function siteExtras(){ const g=new THREE.Group(); g.name="extras";
     // portón de baranda amarilla a la entrada del pasillo (punta oeste), con rótulo amarillo y uno blanco (Luis, 11 dic, foto)
     { const gx=xW, H=1.1, y0=yA+.04, y1=yB+.27, ym=(y0+y1)/2; // la hoja norte llega a la baranda; sin poste en el medio (Luis)
       for(const y of [y0,y1]){ const post=new THREE.Mesh(new THREE.BoxGeometry(.06,H,.06),YEL); post.position.copy(W(gx,y,H/2)); g.add(post); }
-      for(const z of [H,H*.5]){ const r=new THREE.Mesh(new THREE.BoxGeometry(.05,.05,y1-y0),YEL); r.position.copy(W(gx,ym,z)); g.add(r); }
+      // dos puertitas con un espacio muy pequeño en el medio (Luis, foto): cada una es un marco de tubo
+      const hueco=.05, zt=H-.08, zb=H*.42;
+      for(const [ya,yb] of [[y0+.03,ym-hueco/2],[ym+hueco/2,y1-.03]]){ const L=yb-ya, yc=(ya+yb)/2;
+        for(const z of [zt,zb]){ const r=new THREE.Mesh(new THREE.BoxGeometry(.045,.045,L),YEL); r.position.copy(W(gx,yc,z)); g.add(r); }
+        const yi=Math.abs(ya-ym)<Math.abs(yb-ym)?ya:yb; const v=new THREE.Mesh(new THREE.BoxGeometry(.045,zt-zb,.045),YEL); v.position.copy(W(gx,yi,(zt+zb)/2)); g.add(v); }
       const sY=new THREE.Mesh(new THREE.BoxGeometry(.02,.45,.4),new THREE.MeshStandardMaterial({color:0xf2c418,roughness:.6})); sY.position.copy(W(gx,(ym+y1)/2,.82)); g.add(sY);
       const sW=new THREE.Mesh(new THREE.BoxGeometry(.02,.4,.4),new THREE.MeshStandardMaterial({color:0xf4f4f2,roughness:.7})); sW.position.copy(W(gx,(y0+ym)/2,.82)); g.add(sW); }
     // paso peatonal que sigue del pasillo al oeste, cruzando la calle, hasta la pared de las oficinas (x ≈ 32.6) (Luis, 11 dic)
