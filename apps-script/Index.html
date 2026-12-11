@@ -1000,6 +1000,18 @@ function siteExtras(){ const g=new THREE.Group(); g.name="extras";
     for(const m of IM){ m.castShadow=m.receiveShadow=true; g.add(m); }
     const rg=new THREE.Group(); railing([x0,yR],[x1,yR],rg,1.0); rg.position.y=z0+3*BH; g.add(rg);
     OBST_EXTRA.push(Object.assign([[x0,yR-.2],[x1,yR-.2],[x1,yR+.2],[x0,yR+.2]],{lbl:"muro de bloques del parqueo"})); }
+  // malla ciclón (igual a la de la zona verde) por todo el borde norte del parqueo elevado, sobre la línea del plano,
+  // desde el oeste hasta la vuelta del final al este (Luis, 11 dic)
+  { const P=[[50.7,359.9],[126.8,371.3],[136.9,372.8],[142.9,373.4],[153.8,372.8],[156.4,372.3],[159.8,372.6],[161,371.5],[162,370.1],[163.1,367],[162.95,364.6]];
+    const z0=ELEV_H, Hc=2.0, GV=new THREE.MeshStandardMaterial({color:0xb9c0c4,metalness:.7,roughness:.35});
+    // correrla 15 cm hacia adentro del parqueo para que los tubos queden sobre el borde
+    const Q=P.map((p,i)=>{ const a=P[Math.max(0,i-1)], b=P[Math.min(P.length-1,i+1)], dx=b[0]-a[0], dy=b[1]-a[1], L=Math.hypot(dx,dy); return [p[0]+dy/L*.15, p[1]-dx/L*.15]; });
+    for(let i=0;i<Q.length-1;i++){ const a=Q[i], b=Q[i+1], L=Math.hypot(b[0]-a[0],b[1]-a[1]), ang=Math.atan2(b[1]-a[1],b[0]-a[0]);
+      const lt=linkTex(); lt.repeat.set(L/.5,Hc/.5); const LM=new THREE.MeshStandardMaterial({map:lt,transparent:true,alphaTest:.3,side:THREE.DoubleSide,roughness:.5,metalness:.5});
+      const mp=new THREE.Mesh(new THREE.PlaneGeometry(L,Hc),LM); mp.position.copy(W((a[0]+b[0])/2,(a[1]+b[1])/2,z0+Hc/2+.03)); mp.rotation.y=ang; g.add(mp);
+      const tr=box(L,.05,.05,GV); tr.position.copy(W((a[0]+b[0])/2,(a[1]+b[1])/2,z0+Hc)); tr.rotation.y=ang; g.add(tr);
+      const n=Math.max(1,Math.ceil(L/2.5)); for(let k=(i===0?0:1);k<=n;k++){ const t=k/n, x=a[0]+(b[0]-a[0])*t, y=a[1]+(b[1]-a[1])*t, r=(k===0||k===n)?.05:.035;
+        const po=new THREE.Mesh(new THREE.CylinderGeometry(r,r,Hc+.1,10),GV); po.position.copy(W(x,y,z0+(Hc+.1)/2)); g.add(po); } } }
   // admin building, 3 floors (Luis, 26 nov). Ground floor = plan footprint (comedor, baños); floors 2 and 3 follow
   // the plan's PLANTA SEGUNDO / TERCER NIVEL (N.P.T. +3.15 and +6.30): full north block plus the narrow east wing with the stair.
   { const FH=3.15, U=[[23,258],[38.3,258],[38.3,243.67],[33.24,243.67],[33.24,237.2],[38.3,237.2],[38.3,222.5],[30.8,222.5],[30.8,243.7],[23,243.7]]; // notch x33.24-38.3 y237.2-243.67 = open stairwell
