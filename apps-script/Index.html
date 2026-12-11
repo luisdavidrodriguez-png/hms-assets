@@ -634,7 +634,7 @@ function oficinasYAlmacen(d){ const g=new THREE.Group();
     // y baranda por fuera de la esquina hasta la baranda del frente este (Luis, captura)
     { const nE=[.9929,.1189], eA=[b[0]+nE[0]*2.0,b[1]+nE[1]*2.0], c1=P(L+2.0,PE), c0=P(L,PE);
       const pz=prism([b,eA,c1,c0],.15,CL); g.add(pz);
-      put(box(.12,.03,PE,YEL),L-.06,PE/2,h+.005); put(box(.12,.03,PE,YEL),L+.06,PE/2,.155);    // orilla amarilla de la grada
+      put(box(.04,h-.15+.01,PE,YEL),L+.02,PE/2,(h+.15)/2); put(box(.2,.02,PE,YEL),L-.1,PE/2,h+.01);    // grada: contrahuella pintada amarilla y orilla amarilla arriba
       const q1=P(L+1.95,PE-.05), eR=[35.7+3.7*.98+nE[0]*1.9,353.3-30.9*.98+nE[1]*1.9];
       const segs=[[P(L,PE-.05),q1],[q1,eR]];
       for(const [pa,pb] of segs){ for(const z of [.15+1.0,.15+.5]){ const Lh=Math.hypot(pb[0]-pa[0],pb[1]-pa[1]); const r=new THREE.Mesh(new THREE.BoxGeometry(Lh,.05,.05),YEL);
@@ -648,8 +648,8 @@ function oficinasYAlmacen(d){ const g=new THREE.Group();
       const sm=[WHITE,WHITE,WHITE,WHITE,new THREE.MeshStandardMaterial({map:pasoSignTex(),roughness:.5}),WHITE];
       const sg=new THREE.Mesh(new THREE.BoxGeometry(.75,.95,.04),sm); sg.position.copy(W(q[0],q[1],1.75)); sg.rotation.y=ang+Math.PI*.15; g.add(sg); } }
   // jardinera con bordillo amarillo y arbusto podado redondo sobre tronco, al este del corredor; zona rayada amarilla al sur
-  { const cx=41.4, cy=318.85; // al sur de la esquina de las oficinas const pl=box(2.2,.16,1.8,YEL); pl.position.copy(W(cx,cy,.08)); g.add(pl);
-    const so=box(2.0,.18,1.6,new THREE.MeshStandardMaterial({color:0x5d4a36,roughness:1})); so.position.copy(W(cx,cy,.09)); g.add(so);
+  { const cx=40.73, cy=319.55; /* pegada a la baranda, en la esquina de afuera (Luis) */ const pl=box(2.2,.3,1.8,YEL); pl.position.copy(W(cx,cy,.15)); g.add(pl);
+    const so=box(1.9,.04,1.5,new THREE.MeshStandardMaterial({color:0x5d4a36,roughness:1})); so.position.copy(W(cx,cy,.31)); g.add(so);
     const tr=new THREE.Mesh(new THREE.CylinderGeometry(.08,.1,.7,8),new THREE.MeshStandardMaterial({color:0x5b4632})); tr.position.copy(W(cx,cy,.5)); g.add(tr);
     const bu=new THREE.Mesh(new THREE.SphereGeometry(.75,18,14),new THREE.MeshStandardMaterial({color:0x2f6d2b,roughness:.9})); bu.scale.set(1,.75,1); bu.position.copy(W(cx,cy,1.3)); bu.castShadow=true; g.add(bu);
     for(const [dx,dy] of [[-.7,.3],[.7,-.2]]){ const m=new THREE.Mesh(new THREE.ConeGeometry(.3,.8,9),new THREE.MeshStandardMaterial({color:0x5f8f45,roughness:.9})); m.position.copy(W(cx+dx,cy+dy,.55)); g.add(m); }
