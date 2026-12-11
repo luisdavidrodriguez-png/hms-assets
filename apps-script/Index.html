@@ -559,7 +559,12 @@ function truckCrane(x,y,headingDeg,group){ const g=new THREE.Group();
   g.position.copy(W(x,y)); g.rotation.y=headingDeg*Math.PI/180; group.add(g); }
 function siteExtras(){ const g=new THREE.Group(); g.name="extras";
   // yellow New Jersey barriers lining the road on the west side of the production halls (seen from the office windows)
-  barrierRow([52.4,229],[52.4,304],g); barrierRow([50,307.6],[66,307.6],g); /* barrier row at y226 removed (Luis, 27 nov) */
+  barrierRow([52.4,229],[52.4,304],g);
+  // pasillo peatonal entre las naves 1-2 y el riel sur de la Kunz (y 310): dos filas de New Jersey, la de afuera pegada al canal del riel,
+  // con líneas amarillas a los lados del pasillo (Luis, 11 dic, fotos). Reemplaza la fila corta que había en y 307.6.
+  { const x0=50, x1=115.5, yR=309.0, yN=306.6; barrierRow([x0,yR],[x1,yR],g); barrierRow([x0,yN],[x1,yN],g);
+    const LIN=new THREE.MeshBasicMaterial({color:0xe9b80f}); for(const y of [307.1,308.5]){ const l=new THREE.Mesh(new THREE.BoxGeometry(x1-x0,.01,.1),LIN); l.position.copy(W((x0+x1)/2,y,.006)); g.add(l); }
+    const P=[[x0,yN],[x1,yN],[x1,yR],[x0,yR]]; P.lbl="queda en el pasillo peatonal junto al riel sur de la Kunz"; OBST_EXTRA.push(P); } /* barrier row at y226 removed (Luis, 27 nov) */
   // yellow railings along the casting beds inside the halls
   for(const x of [56,64]) railing([x,229.5],[x,303.5],g); // Naves 1 y 2 sin barandas internas (Luis, 25 nov)
   // zebra crossings on the internal road
@@ -1089,7 +1094,7 @@ function buildObstacles(){ OBST=[]; SNAPS=[]; const skip=new Set([elGroup,ghostG
       else if(o.userData.obst||(y1>.08&&y1-y0>.03)){ const hull=convexHull(pts), bb=bboxOf(hull); if(hull.length>=3&&(bb[2]-bb[0])*(bb[3]-bb[1])<20000) OBST.push({hull,bb,y0,lbl:o.userData.lbl,nosnap:o.userData.nosnap}); } }
     for(const c of o.children) walk(c); };
   walk(scene);
-  for(const P of OBST_EXTRA){ const hull=convexHull(P); OBST.push({hull,bb:bboxOf(hull),y0:0}); } }
+  for(const P of OBST_EXTRA){ const hull=convexHull(P); OBST.push({hull,bb:bboxOf(hull),y0:0,lbl:P.lbl,nosnap:!!P.lbl}); } }
 // ---------- imán para medir ----------
 // Las líneas del plano se guardan en una grilla de 4 m para buscarlas rápido; también se usan las huellas de las piezas y de los objetos 3D.
 let SEGS=new Float32Array(0); const SGRID=new Map(), SC=4, gk=(i,j)=>i*100003+j;
