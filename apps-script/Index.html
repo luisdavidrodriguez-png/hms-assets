@@ -162,6 +162,16 @@ ul.list li.grp{font:600 11px var(--sans);text-transform:uppercase;letter-spacing
 @keyframes sp-up{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
 @media (max-width:520px){#sp-list{grid-template-columns:1fr}#splash .ask{margin-top:28px}}
 @media (prefers-reduced-motion:reduce){#splash .logo img{clip-path:none}#splash .logo i{transform:none}#splash .sub,#splash .ask{opacity:1}}
+#mcur,#mstart{position:fixed;left:0;top:0;pointer-events:none;z-index:4;transform:translate(-50%,-50%)}
+#mcur svg,#mstart svg{display:block;width:34px;height:34px;overflow:visible}
+#mcur .lab{position:absolute;left:24px;top:22px;white-space:nowrap;display:flex;flex-direction:column;gap:2px;transform:none}
+#mcur .lab b{font:600 14px var(--mono);background:var(--brand);color:#fff;border-radius:6px;padding:3px 8px;width:max-content;box-shadow:0 2px 6px rgba(0,0,0,.25)}
+#mcur .lab span{font:500 11.5px var(--sans);background:rgba(255,255,255,.95);color:var(--fg);border-radius:5px;padding:2px 7px;width:max-content;box-shadow:0 1px 3px rgba(0,0,0,.18)}
+#mcur .lab span:empty,#mcur .lab b:empty{display:none}
+.kbd{font:600 11px var(--mono);border:1px solid var(--line2);border-bottom-width:2px;border-radius:4px;padding:0 4px;background:#fff;color:var(--fg)}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12px;color:var(--muted)}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.legend svg{width:14px;height:14px}
 #loading{position:fixed;inset:0;display:grid;place-items:center;color:var(--muted);font:14px var(--mono)}
 @media (max-width:820px){
   .panel{top:auto;bottom:calc(8px + env(safe-area-inset-bottom,0px));left:max(8px,env(safe-area-inset-left,0px));right:max(8px,env(safe-area-inset-right,0px));width:auto;max-height:46%}
@@ -246,7 +256,9 @@ ul.list li.grp{font:600 11px var(--sans);text-transform:uppercase;letter-spacing
 
   <section id="sec-med" hidden>
     <div class="shead"><h2>Medir</h2></div>
-    <p class="hint">Tocá dos puntos en el plano. <em>Esc</em> cancela.</p>
+    <p class="hint">Tocá el primer punto y después el segundo. La mira se <em>pega sola</em> a esquinas, puntos medios y bordes de piezas, objetos y líneas del plano.</p>
+    <div class="legend"><span><svg viewBox="0 0 14 14"><rect x="2" y="2" width="10" height="10" fill="none" stroke="#0b9bce" stroke-width="2"/></svg>Esquina</span><span><svg viewBox="0 0 14 14"><path d="M7 1.5 12.5 12H1.5z" fill="none" stroke="#0b9bce" stroke-width="2"/></svg>Punto medio</span><span><svg viewBox="0 0 14 14"><path d="M1 7h12M7 3v8" stroke="#0b9bce" stroke-width="2"/></svg>Borde</span></div>
+    <p class="hint">Si la línea va casi recta, se endereza sola. <span class="kbd">Shift</span> la fuerza recta · <span class="kbd">Alt</span> mide sin imán · <span class="kbd">Esc</span> cancela.</p>
     <ul class="list" id="med-list"></ul>
   </section>
 
@@ -266,6 +278,8 @@ ul.list li.grp{font:600 11px var(--sans);text-transform:uppercase;letter-spacing
 </aside>
 <div class="status"><span class="readout" id="cur">x — · y —</span><span id="help">Tocá un elemento para ver sus opciones. Arrastrá para girar la vista.</span></div>
 <div id="toast" hidden></div>
+<div id="mstart" hidden><svg viewBox="-17 -17 34 34"><circle r="4.5" fill="#06baf1" stroke="#fff" stroke-width="2"/></svg></div>
+<div id="mcur" hidden><svg viewBox="-17 -17 34 34" id="mcur-ic"></svg><div class="lab"><b id="mcur-d"></b><span id="mcur-k"></span></div></div>
 <div id="who-dlg" hidden role="dialog" aria-modal="true" aria-labelledby="who-t"><div class="box">
   <h2 id="who-t">¿Quién está usando el patio?</h2>
   <p>Cada pieza que coloqués queda guardada con tu nombre, la fecha y la hora.</p>
@@ -772,6 +786,7 @@ async function loadPlan(){
   if(!d) throw lastErr;
   await introLista; // armar la escena pesa: se espera a que termine la animación del logo para que no se trabe
   SIZE=d.size;
+  indexPlan(d);
   for(const g of d.groups){
     const geo=new THREE.BufferGeometry(); const s=g.s; const pos=new Float32Array(s.length/4*6);
     for(let i=0,j=0;i<s.length;i+=4){ const z=0.02+lift((s[i]+s[i+2])/2,(s[i+1]+s[i+3])/2); pos[j++]=s[i];pos[j++]=z;pos[j++]=-s[i+1];pos[j++]=s[i+2];pos[j++]=z;pos[j++]=-s[i+3]; }
@@ -857,19 +872,21 @@ const fmt=v=>v.toFixed(2);
 let tool="nav";
 const helps={
   nav:"Tocá un elemento para ver sus opciones. Arrastrá para girar la vista; clic derecho o dos dedos para moverla.",
-  med:"Tocá dos puntos para medir. Esc cancela.",
+  med:"Tocá dos puntos para medir. Se pega a esquinas y bordes. Shift = recto, Alt = sin imán, Esc cancela.",
   el:"Tocá el patio donde va la pieza. R la gira 90°. Esc sale."
 };
 function setTool(t){ tool=t; moveId=null; for(const k of ["nav","med","el"]) $("#t-"+k).setAttribute("aria-pressed",k===t);
-  $("#help").textContent=helps[t]; $("#sec-place").hidden=t!=="el"; $("#sec-med").hidden=t!=="med"; clearDraft(); hideGhost(); hover.visible=false;
+  $("#help").textContent=helps[t]; $("#sec-place").hidden=t!=="el"; $("#sec-med").hidden=t!=="med"; clearDraft(); hideGhost(); medShow(null);
   if(t!=="nav") select(null); else showSel();
   if(t==="el") buildGhost(); }
 $("#t-nav").onclick=()=>setTool("nav"); $("#t-med").onclick=()=>setTool("med"); $("#t-el").onclick=()=>setTool("el");
 
-let draft=[]; const draftLine=new THREE.Line(new THREE.BufferGeometry(),new THREE.LineBasicMaterial({color:0xf2b134})); draftLine.position.y=0.15; scene.add(draftLine);
-const hover=new THREE.Mesh(new THREE.SphereGeometry(0.6,12,8),new THREE.MeshBasicMaterial({color:0xf2b134})); hover.visible=false; scene.add(hover);
-function clearDraft(){ draft=[]; updDraft(); }
-function updDraft(cur){ const pts=draft.map(p=>W(p.x,p.y)); if(cur&&draft.length) pts.push(W(cur.x,cur.y)); draftLine.geometry.setFromPoints(pts); }
+let draft=[]; const draftLine=new THREE.Line(new THREE.BufferGeometry(),new THREE.LineBasicMaterial({color:0x0b9bce,depthTest:false})); draftLine.position.y=0.05; draftLine.renderOrder=10; scene.add(draftLine);
+const hover=new THREE.Object3D(); // (antes una pelota amarilla; ahora la mira es #mcur)
+// borde al que se pegó la mira, resaltado
+const snapLine=new THREE.Line(new THREE.BufferGeometry(),new THREE.LineBasicMaterial({color:0x06baf1,depthTest:false})); snapLine.renderOrder=11; snapLine.visible=false; scene.add(snapLine);
+function clearDraft(){ draft=[]; updDraft(); if(typeof medShow==="function") medShow(null); }
+function updDraft(cur){ const pts=draft.map(p=>W(p.x,p.y,lift(p.x,p.y))); if(cur&&draft.length) pts.push(W(cur.x,cur.y,lift(cur.x,cur.y))); draftLine.geometry.setFromPoints(pts); }
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const m2=v=>Math.round(v).toLocaleString("es-CR");
 const hex=c=>"#"+c.toString(16).padStart(6,"0");
@@ -877,10 +894,14 @@ const hex=c=>"#"+c.toString(16).padStart(6,"0");
 // measures
 let measures=store.get("hms_med",[]); const medGroup=new THREE.Group(); scene.add(medGroup);
 function drawMeasures(){ medGroup.clear(); const ul=$("#med-list"); ul.innerHTML="";
-  measures.forEach((m,i)=>{ const a=W(m[0],m[1],0.2),b=W(m[2],m[3],0.2); const L=Math.hypot(m[2]-m[0],m[3]-m[1]);
-    medGroup.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints([a,b]),new THREE.LineBasicMaterial({color:0x4cc2c4})));
-    const t=textMesh(fmt(L)+" m",1.6,Math.atan2(m[3]-m[1],m[2]-m[0])*180/Math.PI); t.position.copy(a.clone().lerp(b,0.5)).setY(0.25); medGroup.add(t);
-    const li=document.createElement("li"); li.innerHTML=`<span class="sw" style="background:#4cc2c4"></span><span class="t"><b>${fmt(L)} m</b><span>(${fmt(m[0])}, ${fmt(m[1])}) → (${fmt(m[2])}, ${fmt(m[3])})</span></span>`;
+  const MAT=new THREE.LineBasicMaterial({color:0x0b9bce,depthTest:false});
+  measures.forEach((m,i)=>{ const L=Math.hypot(m[2]-m[0],m[3]-m[1]), hA=lift(m[0],m[1])+.05, hB=lift(m[2],m[3])+.05; const a=W(m[0],m[1],hA),b=W(m[2],m[3],hB);
+    const ux=(m[2]-m[0])/(L||1), uy=(m[3]-m[1])/(L||1), th=Math.min(1.2,Math.max(.25,L*.12)), tk=th*.45; // texto y rayitas según el largo
+    const tick=(x,y,h)=>[W(x-uy*tk,y+ux*tk,h),W(x+uy*tk,y-ux*tk,h)];
+    const l=new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints([a,b,...tick(m[0],m[1],hA),...tick(m[2],m[3],hB)]),MAT); l.renderOrder=10; medGroup.add(l);
+    const ang=Math.atan2(m[3]-m[1],m[2]-m[0])*180/Math.PI, up=(ang>90||ang<-90)?ang+180:ang; // que el texto no quede de cabeza
+    const t=textMesh(fmt(L)+" m",th,up); t.position.copy(a.clone().lerp(b,0.5)).add(W(-uy*th*.9,ux*th*.9,0).sub(W(0,0,0))).setY((hA+hB)/2+.05); medGroup.add(t);
+    const li=document.createElement("li"); li.innerHTML=`<span class="sw" style="background:#0b9bce"></span><span class="t"><b>${fmt(L)} m</b><span>Δx ${fmt(Math.abs(m[2]-m[0]))} · Δy ${fmt(Math.abs(m[3]-m[1]))} m</span></span>`;
     const del=document.createElement("button"); del.className="small danger"; del.textContent="Quitar"; del.onclick=()=>{measures.splice(i,1);store.set("hms_med",measures);drawMeasures();}; li.append(del); ul.append(li); });
   if(!measures.length) ul.innerHTML='<li class="empty" style="background:none;padding:0">Sin medidas todavía.</li>';
 }
@@ -987,13 +1008,54 @@ function convexHull(P){ P=P.slice().sort((a,b)=>a[0]-b[0]||a[1]-b[1]); const cr=
   lo.pop(); up.pop(); return lo.concat(up); }
 // obstáculos del plano: la caja de cada pieza 3D fija (columnas, paredes, rieles, patas de grúa, edificios...) proyectada al piso
 let OBST=[];
-function buildObstacles(){ OBST=[]; const skip=new Set([elGroup,ghostG,footLine,medGroup,textGroup,draftLine,hover]), v=new THREE.Vector3(); scene.updateMatrixWorld(true);
+function buildObstacles(){ OBST=[]; const skip=new Set([elGroup,ghostG,footLine,medGroup,textGroup,draftLine,hover,snapLine]), v=new THREE.Vector3(); scene.updateMatrixWorld(true);
   const walk=o=>{ if(skip.has(o)) return;
     if(o.isMesh&&o.geometry){ const g=o.geometry; if(!g.boundingBox) g.computeBoundingBox(); const b=g.boundingBox; const pts=[]; let y0=1e9,y1=-1e9;
       for(let i=0;i<8;i++){ v.set(i&1?b.max.x:b.min.x,i&2?b.max.y:b.min.y,i&4?b.max.z:b.min.z).applyMatrix4(o.matrixWorld); pts.push([v.x,-v.z]); y0=Math.min(y0,v.y); y1=Math.max(y1,v.y); }
       if(o.userData.obst||(y1>.08&&y1-y0>.03)){ const hull=convexHull(pts), bb=bboxOf(hull); if(hull.length>=3&&(bb[2]-bb[0])*(bb[3]-bb[1])<20000) OBST.push({hull,bb,y0}); } }
     for(const c of o.children) walk(c); };
   walk(scene); }
+// ---------- imán para medir ----------
+// Las líneas del plano se guardan en una grilla de 4 m para buscarlas rápido; también se usan las huellas de las piezas y de los objetos 3D.
+let SEGS=new Float32Array(0); const SGRID=new Map(), SC=4, gk=(i,j)=>i*100003+j;
+function indexPlan(d){ let n=0; for(const g of d.groups) n+=g.s.length; SEGS=new Float32Array(n); let o=0; for(const g of d.groups){ SEGS.set(g.s,o); o+=g.s.length; }
+  for(let k=0;k<SEGS.length;k+=4){ const i0=Math.floor(Math.min(SEGS[k],SEGS[k+2])/SC), i1=Math.floor(Math.max(SEGS[k],SEGS[k+2])/SC), j0=Math.floor(Math.min(SEGS[k+1],SEGS[k+3])/SC), j1=Math.floor(Math.max(SEGS[k+1],SEGS[k+3])/SC);
+    if((i1-i0+1)*(j1-j0+1)>300) continue; for(let i=i0;i<=i1;i++) for(let j=j0;j<=j1;j++){ const key=gk(i,j); let a=SGRID.get(key); if(!a) SGRID.set(key,a=[]); a.push(k); } } }
+function nearSegs(x,y,r){ const out=[], seen=new Set(), B=[x-r,y-r,x+r,y+r];
+  for(let i=Math.floor(B[0]/SC);i<=Math.floor(B[2]/SC);i++) for(let j=Math.floor(B[1]/SC);j<=Math.floor(B[3]/SC);j++){ const a=SGRID.get(gk(i,j)); if(a) for(const k of a) if(!seen.has(k)){ seen.add(k); out.push([SEGS[k],SEGS[k+1],SEGS[k+2],SEGS[k+3],"línea del plano"]); } }
+  for(const e of elems){ const F=footprint(e.x,e.y,e.l,e.w,e.rot||0); if(!bbHit(B,bboxOf(F))) continue; for(let i=0;i<4;i++){ const a=F[i],b=F[(i+1)%4]; out.push([a[0],a[1],b[0],b[1],e.name]); } }
+  for(const o of OBST){ if(!bbHit(B,o.bb)) continue; const H=o.hull; for(let i=0;i<H.length;i++){ const a=H[i],b=H[(i+1)%H.length]; out.push([a[0],a[1],b[0],b[1],"objeto del plano"]); } }
+  return out; }
+// metros por pixel alrededor de un punto del piso (para que el imán tenga el mismo tamaño en pantalla con cualquier zoom)
+function mppAt(x,y){ const r=renderer.domElement.getBoundingClientRect(), a=W(x,y,0).project(camera), b=W(x+1,y,0).project(camera), c=W(x,y+1,0).project(camera);
+  const d=Math.max(Math.hypot((b.x-a.x)*r.width/2,(b.y-a.y)*r.height/2),Math.hypot((c.x-a.x)*r.width/2,(c.y-a.y)*r.height/2)); return 1/Math.max(d,1e-4); }
+// punto de medida: imán (esquina > punto medio > borde) y, con un punto ya puesto, enderezado a lo largo de los ejes
+function medPoint(p,ev){ const px=ev.pointerType==="touch"?26:15, mpp=mppAt(p.x,p.y), r=px*mpp; let best=null;
+  if(!ev.altKey){ const S=nearSegs(p.x,p.y,r), pr=s=>s[4]==="línea del plano"?0:.25*r; // piezas y objetos ganan un poco sobre las líneas
+    for(const s of S) for(const q of [[s[0],s[1]],[s[2],s[3]]]){ const d=Math.hypot(q[0]-p.x,q[1]-p.y)-pr(s); if(d<r&&(!best||d<best.d)) best={x:q[0],y:q[1],d,k:"esquina",s}; }
+    if(!best) for(const s of S){ const q=[(s[0]+s[2])/2,(s[1]+s[3])/2], d=Math.hypot(q[0]-p.x,q[1]-p.y)-pr(s); if(d<r*.8&&(!best||d<best.d)) best={x:q[0],y:q[1],d,k:"medio",s}; }
+    if(!best) for(const s of S){ const dx=s[2]-s[0], dy=s[3]-s[1], L2=dx*dx+dy*dy; if(L2<1e-6) continue; const t=Math.max(0,Math.min(1,((p.x-s[0])*dx+(p.y-s[1])*dy)/L2)), q=[s[0]+dx*t,s[1]+dy*t], d=Math.hypot(q[0]-p.x,q[1]-p.y)-pr(s); if(d<r*.6&&(!best||d<best.d)) best={x:q[0],y:q[1],d,k:"borde",s}; } }
+  let out=best?{x:best.x,y:best.y,k:best.k,src:best.s[4],seg:best.s}:{x:p.x,y:p.y,k:null};
+  if(draft.length&&(out.k===null||out.k==="borde")){ const a=draft[draft.length-1], dx=out.x-a.x, dy=out.y-a.y, ang=Math.abs(Math.atan2(dy,dx)*180/Math.PI);
+    const casi=Math.min(ang,180-ang)<3||Math.abs(ang-90)<3;
+    if(ev.shiftKey||casi){ if(Math.abs(dx)>=Math.abs(dy)){ out.y=a.y; if(out.k==="borde"){ const s=out.seg, d2=s[3]-s[1]; if(Math.abs(d2)>1e-6){ const t=(a.y-s[1])/d2; if(t>=0&&t<=1) out.x=s[0]+(s[2]-s[0])*t; else out.k=null; } else out.k=null; } }
+      else { out.x=a.x; if(out.k==="borde"){ const s=out.seg, d2=s[2]-s[0]; if(Math.abs(d2)>1e-6){ const t=(a.x-s[0])/d2; if(t>=0&&t<=1) out.y=s[1]+(s[3]-s[1])*t; else out.k=null; } else out.k=null; } }
+      out.recto=true; } }
+  return out; }
+const ICON={esquina:'<rect x="-8" y="-8" width="16" height="16" fill="rgba(6,186,241,.15)" stroke="#0b9bce" stroke-width="2.5"/>',
+  medio:'<path d="M0-9 9 7H-9z" fill="rgba(6,186,241,.15)" stroke="#0b9bce" stroke-width="2.5" stroke-linejoin="round"/>',
+  borde:'<circle r="7" fill="none" stroke="#0b9bce" stroke-width="2.5"/><path d="M-12 0h24" stroke="#0b9bce" stroke-width="2"/>',
+  libre:'<path d="M-14 0h10M4 0h10M0-14v10M0 4v10" stroke="#12181d" stroke-width="3.5" stroke-linecap="round" opacity=".35"/><path d="M-14 0h10M4 0h10M0-14v10M0 4v10" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/><circle r="1.6" fill="#0b9bce"/>'};
+const KNAME={esquina:"Esquina",medio:"Punto medio",borde:"Borde"};
+let medCur=null;
+function medShow(q){ medCur=q; const c=$("#mcur"), st=$("#mstart"); snapLine.visible=false;
+  if(!q){ c.hidden=true; st.hidden=!draft.length; return; }
+  c.hidden=false; st.hidden=!draft.length; $("#mcur-ic").innerHTML=ICON[q.k||"libre"];
+  const a=draft[draft.length-1]; $("#mcur-d").textContent=a?fmt(Math.hypot(q.x-a.x,q.y-a.y))+" m":"";
+  $("#mcur-k").textContent=[q.k?KNAME[q.k]+" · "+q.src:"",q.recto?"recto":""].filter(Boolean).join(" · ");
+  if(q.seg&&q.k){ const s=q.seg; snapLine.geometry.setFromPoints([W(s[0],s[1],lift(s[0],s[1])+.04),W(s[2],s[3],lift(s[2],s[3])+.04)]); snapLine.visible=true; } }
+function medTick(){ const r=renderer.domElement.getBoundingClientRect(), put=(el,x,y)=>{ const v=W(x,y,lift(x,y)).project(camera); el.style.left=(r.left+(v.x+1)/2*r.width)+"px"; el.style.top=(r.top+(1-v.y)/2*r.height)+"px"; };
+  if(medCur&&!$("#mcur").hidden) put($("#mcur"),medCur.x,medCur.y); if(draft.length&&!$("#mstart").hidden){ const a=draft[draft.length-1]; put($("#mstart"),a.x,a.y); } }
 // ¿choca la huella fp (alto H) con otro elemento o con algo del plano?
 function collide(fp,H,ignore){ const S=shrink(fp,.03), bb=bboxOf(S);
   for(const e of elems){ if(e.id===ignore) continue; const F=footprint(e.x,e.y,e.l,e.w,e.rot||0); if(bbHit(bb,bboxOf(F))&&overlap(S,F)) return {e}; }
@@ -1105,21 +1167,25 @@ function place(){ const st=ghostState; if(!st) return; if(st.s==="bad") return b
 // pointer handling (click = press+release without drag)
 let down=null;
 renderer.domElement.addEventListener("pointerdown",e=>{ down={x:e.clientX,y:e.clientY}; });
+renderer.domElement.addEventListener("pointerleave",()=>{ if(tool==="med") medShow(null); });
 renderer.domElement.addEventListener("pointermove",e=>{ const p=pick(e); if(!p) return; $("#cur").textContent=`x ${fmt(p.x)} · y ${fmt(p.y)} m`;
-  hover.visible=tool==="med"; hover.position.copy(W(p.x,p.y,0.2));
-  if(tool==="med"&&draft.length){ updDraft(p); const last=draft[draft.length-1]; $("#cur").textContent+=`  ·  tramo ${fmt(Math.hypot(p.x-last.x,p.y-last.y))} m`; }
+  if(tool==="med"){ if(e.buttons){ medShow(null); return; } const q=medPoint(p,e); medShow(q); if(draft.length){ updDraft(q); $("#cur").textContent+=`  ·  tramo ${fmt(Math.hypot(q.x-draft[0].x,q.y-draft[0].y))} m`; } }
   if(tool==="el"||moveId){ if(e.buttons) return; p.hit=moveId?null:pickEl(e); updGhost(p); }
 });
 renderer.domElement.addEventListener("pointerup",e=>{ if(!down||Math.hypot(e.clientX-down.x,e.clientY-down.y)>6||e.button!==0) return; const p=pick(e); if(!p) return;
   if(moveId){ p.hit=null; updGhost(p); const st=ghostState; if(!st||st.s!=="ok") return bad(st?st.msg:"No cabe ahí.");
     const el=elems.find(x=>x.id===moveId); moveId=null; hideGhost(); if(el){ el.x=+fmt(st.x); el.y=+fmt(st.y); el.rot=st.rot; selId=el.id; saveSel(); toast("Elemento movido"); } $("#help").textContent=helps[tool]; return; }
   if(tool==="nav"){ select(pickEl(e)||elemAt(p)); }
-  else if(tool==="med"){ draft.push(p); if(draft.length===2){ measures.push([+fmt(draft[0].x),+fmt(draft[0].y),+fmt(draft[1].x),+fmt(draft[1].y)]); store.set("hms_med",measures); clearDraft(); drawMeasures(); } else updDraft(p); }
+  else if(tool==="med"){ const q=medPoint(p,e); draft.push({x:q.x,y:q.y});
+    if(draft.length===2){ const L=Math.hypot(draft[1].x-draft[0].x,draft[1].y-draft[0].y); if(L<0.005){ draft.pop(); return; }
+      measures.push([+draft[0].x.toFixed(3),+draft[0].y.toFixed(3),+draft[1].x.toFixed(3),+draft[1].y.toFixed(3)]); store.set("hms_med",measures); clearDraft(); drawMeasures(); toast("Medida: "+fmt(L)+" m");
+      if(e.pointerType==="touch") medShow(null); else medShow(medPoint(p,e)); }
+    else { updDraft(q); medShow(e.pointerType==="touch"?null:q); $("#mstart").hidden=false; } }
   else if(tool==="el"){ p.hit=pickEl(e); updGhost(p); place(); }
 });
 addEventListener("keydown",e=>{ if(e.target.tagName==="INPUT"||e.target.tagName==="SELECT") return;
   if(e.key==="Escape"){ clearDraft(); if(moveId){ moveId=null; hideGhost(); $("#help").textContent=helps[tool]; } else if(tool!=="nav") setTool("nav"); else if(selId) select(null); }
-  if(e.key==="Backspace"&&draft.length){ draft.pop(); updDraft(); }
+  if(e.key==="Backspace"&&draft.length){ draft.pop(); updDraft(); medShow(medCur); }
   if(e.key==="r"||e.key==="R"){ if(moveId){ moveRot=(moveRot+90)%360; updGhost(); } else if(tool==="el") rotPlace(); }
 });
 // vista del Patio 1 (bajo la grúa pórtico Kunz)
@@ -1130,7 +1196,7 @@ fillCatalog(); drawMeasures(); redraw();
 if(SHARED){ syncState("busy","Conectando con la hoja…"); pull().then(()=>syncState("ok","Al día · "+hhmm(Date.now()))).catch(err=>syncState("err","No se pudo leer la hoja: "+(err&&err.message||err)));
   setInterval(poll,POLL_MS); addEventListener("focus",poll); }
 loadPlan().catch(err=>{ $("#loading").textContent="No se pudo cargar el plano: "+err.message; const s=document.getElementById("sp-load"); if(s){ s.textContent="No se pudo cargar el plano: "+err.message; s.className="err"; } });
-(function loop(){ requestAnimationFrame(loop); if(document.getElementById("splash")&&!document.getElementById("splash").classList.contains("out")) return; zoomTick(); controls.update(); renderer.render(scene,camera); })();
+(function loop(){ requestAnimationFrame(loop); if(document.getElementById("splash")&&!document.getElementById("splash").classList.contains("out")) return; zoomTick(); controls.update(); if(tool==="med") medTick(); renderer.render(scene,camera); })();
 </script>
 
 </body></html>
