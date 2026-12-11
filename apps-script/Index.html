@@ -598,7 +598,15 @@ function siteExtras(){ const g=new THREE.Group(); g.name="extras";
     const ext=box(.55,.5,.16,RED); ext.position.copy(W(gx1+.45,y0-.02,1.55)); g.add(ext);
     const losa=box(8.7,.22,yB-y0+.6,CONC_D); losa.position.copy(W(cx,(y0-.5+yB+.1)/2,H+.11)); g.add(losa); // techo de concreto con alero al frente
     const tanque=box(8.30,H,y1-yB,CONC); tanque.position.copy(W(cx,(yB+y1)/2,H/2)); g.add(tanque);
-    const borde=box(8.30,.12,.25,CONC_D); borde.position.copy(W(cx,y1-.125,H+.06)); g.add(borde); }
+    const borde=box(8.30,.12,.25,CONC_D); borde.position.copy(W(cx,y1-.125,H+.06)); g.add(borde);
+    // escalera de metal pegada a la cara norte del tanque, en la esquina de la rampa, que sube al techo (Luis, 11 dic)
+    { const MET=new THREE.MeshStandardMaterial({color:0x8a9196,roughness:.55,metalness:.5}), ya=y1+.05, yb=y1+.85, xTop=x1-.35, run=4.0, xBot=xTop-run, nS=17, ang=Math.atan2(H,run);
+      for(let i=0;i<nS;i++){ const t=(i+.5)/nS; const st=new THREE.Mesh(new THREE.BoxGeometry(run/nS+.03,.04,yb-ya),MET); st.position.copy(W(xBot+run*t,(ya+yb)/2,H*(i+1)/nS-.02)); g.add(st); }
+      const L=Math.hypot(run,H);
+      for(const yy of [ya+.03,yb-.03]){ const z=new THREE.Mesh(new THREE.BoxGeometry(L,.2,.05),MET); z.position.copy(W(xBot+run/2,yy,H/2)); z.rotation.z=ang; g.add(z); // larguero
+        const pa=new THREE.Mesh(new THREE.BoxGeometry(L,.045,.045),MET); pa.position.copy(W(xBot+run/2,yy,H/2+.95)); pa.rotation.z=ang; g.add(pa); // pasamanos
+        for(const t of [0,.5,1]){ const po=new THREE.Mesh(new THREE.BoxGeometry(.045,.95,.045),MET); po.position.copy(W(xBot+run*t,yy,H*t+.475)); g.add(po); } }
+      const top=new THREE.Mesh(new THREE.BoxGeometry(.35,.04,yb-ya),MET); top.position.copy(W(xTop+.175,(ya+yb)/2,H-.02)); g.add(top); } }
   // white yard gantry on the Patio 1 rails, south leg next to the halls (position along the rails is approximate)
   gantryY(66,310,340,10.5,g);
   // gantries of Patio 4 and Patio 6: girders where the plan draws them (x 99.6 y134.8-167.8; x 94.8 y80.8-113.9), legs on the rails (Luis, 26 nov)
