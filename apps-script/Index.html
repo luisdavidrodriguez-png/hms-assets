@@ -582,6 +582,8 @@ function siteExtras(){ const g=new THREE.Group(); g.name="extras";
     { const xM=xW+3*(xE-xW)/7; railing([xW,yB+.30],[xM,yB+.30],g,1.0); } /* sin baranda por dentro junto a las New Jersey (Luis, 11 dic) */ // donde no hay New Jersey, la baranda va en la línea de las barreras (Luis, 11 dic)
     const LIN=new THREE.MeshBasicMaterial({color:0xe9b80f}); for(const y of [yA+.08,yB-.08]){ const l=new THREE.Mesh(new THREE.BoxGeometry(xE-xW-3.2,.01,.1),LIN); l.position.copy(W(xW+3.2+(xE-xW-3.2)/2,y,.006)); g.add(l); }
     const ZM=new THREE.MeshStandardMaterial({color:0xf4f4f2,roughness:1}); for(let x=xW+.2;x<xW+3.0;x+=.4){ const z=new THREE.Mesh(new THREE.PlaneGeometry(.2,ancho-.2),ZM); z.rotation.x=-Math.PI/2; z.position.copy(W(x,(yA+yB)/2,.03)); z.receiveShadow=true; g.add(z); }
+    // una New Jersey de lado (a lo largo de y) pegada a la cara este de la columna de la esquina, que cierra entre la columna y el pasillo (Luis, 11 dic, foto)
+    g.add(barrier(xE+.36+.30,yS0-1.0,90,2)); OBST_EXTRA.push([[xE+.36,yS0-2],[xE+.96,yS0-2],[xE+.96,yS0],[xE+.36,yS0]]);
     const P=[[xW,yS0],[xE,yS0],[xE,yB+.6],[xW,yB+.6]];  P.lbl="queda en el pasillo peatonal"; OBST_EXTRA.push(P); } /* barrier row at y226 removed (Luis, 27 nov) */
   // yellow railings along the casting beds inside the halls
   for(const x of [56,64]) railing([x,229.5],[x,303.5],g); // Naves 1 y 2 sin barandas internas (Luis, 25 nov)
