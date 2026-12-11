@@ -600,7 +600,7 @@ function siteExtras(){ const g=new THREE.Group(); g.name="extras";
     const tanque=box(8.30,H,y1-yB,CONC); tanque.position.copy(W(cx,(yB+y1)/2,H/2)); g.add(tanque);
     const borde=box(8.30,.12,.25,CONC_D); borde.position.copy(W(cx,y1-.125,H+.06)); g.add(borde);
     // escalera de metal pegada a la cara norte del tanque, en la esquina de la rampa, que sube al techo (Luis, 11 dic)
-    { const MET=new THREE.MeshStandardMaterial({color:0x8a9196,roughness:.55,metalness:.5}), ya=y1+.05, yb=y1+.85, xTop=x1-.35, run=4.0, xBot=xTop-run, nS=17, ang=Math.atan2(H,run);
+    { const MET=new THREE.MeshStandardMaterial({color:0xf0c419,roughness:.6,metalness:.2}) /* amarilla (Luis) */, ya=y1+.05, yb=y1+.85, xTop=x1-.35, run=4.0, xBot=xTop-run, nS=17, ang=Math.atan2(H,run);
       for(let i=0;i<nS;i++){ const t=(i+.5)/nS; const st=new THREE.Mesh(new THREE.BoxGeometry(run/nS+.03,.04,yb-ya),MET); st.position.copy(W(xBot+run*t,(ya+yb)/2,H*(i+1)/nS-.02)); g.add(st); }
       const L=Math.hypot(run,H);
       for(const yy of [ya+.03,yb-.03]){ const z=new THREE.Mesh(new THREE.BoxGeometry(L,.2,.05),MET); z.position.copy(W(xBot+run/2,yy,H/2)); z.rotation.z=ang; g.add(z); // larguero
