@@ -989,6 +989,17 @@ function siteExtras(){ const g=new THREE.Group(); g.name="extras";
       const arm=box(1.6,.08,.08,STEEL); arm.position.copy(W(47.35,346.5,hP-.4)); g.add(arm);
       const lamp=box(.6,.14,.3,new THREE.MeshStandardMaterial({color:0x6d7275,roughness:.5,metalness:.4})); lamp.position.copy(W(48.1,346.5,hP-.48)); g.add(lamp);
       const cb=new THREE.Mesh(new THREE.CylinderGeometry(.03,.03,2.2,8),new THREE.MeshStandardMaterial({color:0xe9ecea})); cb.position.copy(W(46.82,346.38,1.6)); g.add(cb); } }
+  // arriba del parqueo, sobre la fila de circulitos del plano (y≈349.1), a lo largo de todo el parqueo: muro bajo de bloques
+  // rojo-café de 3 hiladas con baranda amarilla encima, como la de la Nave 1 (Luis, 11 dic)
+  { const yR=349.1, x0=49.75, x1=161.2, BL=.45, BH=.2, BD=.3, z0=ELEV_H, n=Math.floor((x1-x0)/BL);
+    const cols=[0x8e4f3c,0x9a5d45,0x7f4636], geo=new THREE.BoxGeometry(BL-.03,BH-.01,BD), dm=new THREE.Object3D(), cnt=[0,0,0], all=[];
+    for(let k=0;k<3;k++) for(let i=0;i<n-(k%2);i++){ const x=x0+BL*(i+.5+(k%2?.5:0)); all.push([x,k,(i*7+k*5)%3]); }
+    for(const a of all) cnt[a[2]]++;
+    const IM=cols.map((c,j)=>new THREE.InstancedMesh(geo,new THREE.MeshStandardMaterial({color:c,roughness:.95}),cnt[j])), ix=[0,0,0];
+    for(const [x,k,j] of all){ dm.position.copy(W(x,yR,z0+BH*(k+.5))); dm.updateMatrix(); IM[j].setMatrixAt(ix[j]++,dm.matrix); }
+    for(const m of IM){ m.castShadow=m.receiveShadow=true; g.add(m); }
+    const rg=new THREE.Group(); railing([x0,yR],[x1,yR],rg,1.0); rg.position.y=z0+3*BH; g.add(rg);
+    OBST_EXTRA.push(Object.assign([[x0,yR-.2],[x1,yR-.2],[x1,yR+.2],[x0,yR+.2]],{lbl:"muro de bloques del parqueo"})); }
   // admin building, 3 floors (Luis, 26 nov). Ground floor = plan footprint (comedor, baños); floors 2 and 3 follow
   // the plan's PLANTA SEGUNDO / TERCER NIVEL (N.P.T. +3.15 and +6.30): full north block plus the narrow east wing with the stair.
   { const FH=3.15, U=[[23,258],[38.3,258],[38.3,243.67],[33.24,243.67],[33.24,237.2],[38.3,237.2],[38.3,222.5],[30.8,222.5],[30.8,243.7],[23,243.7]]; // notch x33.24-38.3 y237.2-243.67 = open stairwell
