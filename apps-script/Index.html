@@ -509,7 +509,7 @@ const SHEET_TEX=corrugatedTex();
 function sheetMat(w,h){ const t=SHEET_TEX.clone(); t.needsUpdate=true; t.repeat.set(w/6,1); return new THREE.MeshStandardMaterial({map:t,roughness:.8}); }
 function rail(a,b,group){ const L=Math.hypot(b[0]-a[0],b[1]-a[1]); const m=new THREE.Mesh(new THREE.BoxGeometry(L,.18,.35),DARK); m.position.copy(W((a[0]+b[0])/2,(a[1]+b[1])/2,.09)); m.rotation.y=Math.atan2(b[1]-a[1],b[0]-a[0]); m.receiveShadow=true; group.add(m); }
 // riel de la Kunz: canal a ras de piso de 80 cm con platinas de acero a los lados y el riel en el centro (Luis, 11 dic, fotos)
-const Y_RIEL_S=310.2;
+const Y_RIEL_S=310.28, Y_RIEL_N=340.08;
 function railKunz(a,b,group){ const L=Math.hypot(b[0]-a[0],b[1]-a[1]), ang=Math.atan2(b[1]-a[1],b[0]-a[0]), c=W((a[0]+b[0])/2,(a[1]+b[1])/2,0);
   const canal=new THREE.Mesh(new THREE.BoxGeometry(L,.012,.80),new THREE.MeshStandardMaterial({color:0x8d9295,roughness:.6,metalness:.2}));
   canal.position.copy(c); canal.position.y=.006; canal.rotation.y=ang; canal.receiveShadow=true; canal.userData={obst:true,lbl:"choca con el riel de la Kunz"}; group.add(canal);
@@ -573,14 +573,15 @@ function siteExtras(){ const g=new THREE.Group(); g.name="extras";
   barrierRow([52.4,229],[52.4,304],g);
   // fila de New Jersey pegada al riel sur de la Kunz (y 310), del lado de las naves, desde donde empieza el riel (Luis, 11 dic: sin paso
   // peatonal, sin la fila pegada a la Nave 1 y sin las barreras al oeste del riel).
-  barrierRow([55,Y_RIEL_S-1.0],[115.5,Y_RIEL_S-1.0],g); /* barrier row at y226 removed (Luis, 27 nov) */
+  barrierRow([55,Y_RIEL_S-.70],[115.5,Y_RIEL_S-.70],g); /* barrier row at y226 removed (Luis, 27 nov) */
   // yellow railings along the casting beds inside the halls
   for(const x of [56,64]) railing([x,229.5],[x,303.5],g); // Naves 1 y 2 sin barandas internas (Luis, 25 nov)
   // zebra crossings on the internal road
   zebra(46,300,0,10,4,g); zebra(46,240,0,10,4,g); /* paso peatonal en (60,312) quitado: no existe (Luis, 11 dic) */
   // crane rails taken from the plan (layer "Riel")
-  // Luis (11 dic, medido): entre los bordes de adentro de los dos canales hay 29 m → riel sur en y 310.2 (canal 309.8-310.6), norte en 340 (canal 339.6)
-  railKunz([55,Y_RIEL_S],[157,Y_RIEL_S],g); railKunz([55,340],[157,340],g); // Patio 1 yard gantry (Kunz)
+  // Luis (11 dic, medido): de la cara de las columnas de las naves (y 306.28) a la fila de New Jersey hay 3 m, la fila va pegada al canal
+  // del riel sur, y entre los bordes de adentro de los dos canales hay 29 m → riel sur y 310.28, riel norte y 340.08
+  railKunz([55,Y_RIEL_S],[157,Y_RIEL_S],g); railKunz([55,Y_RIEL_N],[157,Y_RIEL_N],g); // Patio 1 yard gantry (Kunz)
   const R=[
     [[48.5,227],[48.5,301]],[[68.6,227],[68.6,305.92]],[[92.1,227],[92.1,305.92]],[[115.4,227],[115.4,305.92]], // halls 1 & 2 (terminan en la columna, Luis 11 dic)
     [[53,226.6],[150,226.6]],[[53,209.4],[150,209.4]], [[150.6,88],[150.6,226]],[[169.6,88],[169.6,232]], // Tubos y Prefa, Losa Lex
@@ -589,7 +590,7 @@ function siteExtras(){ const g=new THREE.Group(); g.name="extras";
   // baranda baja amarilla al lado norte del riel norte de la Kunz (y 340), entre el riel y el pasillo: tubo de 20 cm de ancho a 30 cm
   // de alto sobre postes, y en cada poste una platina pegada al piso de 45 cm, perpendicular (Luis, 11 dic, fotos).
   // Kunz 1.10 m de ancho + baranda 0.20 - 0.10 = 1.20 m del borde sur de la Kunz al borde norte de la baranda → baranda y 340.45-340.65
-  { const x0=55, x1=157, yb=340.55, H=.30, tubo=.10, paso=2.5;
+  { const x0=55, x1=157, yb=Y_RIEL_N+.55, H=.30, tubo=.10, paso=2.5;
     const viga=box(x1-x0,tubo,.20,YEL); viga.position.copy(W((x0+x1)/2,yb,H-tubo/2)); viga.castShadow=true; g.add(viga);
     const ACERO=new THREE.MeshStandardMaterial({color:0x5b4a3c,roughness:.85});
     const n=Math.round((x1-x0)/paso); for(let i=0;i<=n;i++){ const x=x0+(x1-x0)*i/n;
@@ -623,13 +624,13 @@ function siteExtras(){ const g=new THREE.Group(); g.name="extras";
         for(const t of [0,.5,1]){ const po=new THREE.Mesh(new THREE.BoxGeometry(.045,.95,.045),MET); po.position.copy(W(xBot+run*t,yy,H*t+.475)); g.add(po); } }
       const top=new THREE.Mesh(new THREE.BoxGeometry(.35,.04,yb-ya),MET); top.position.copy(W(xTop+.175,(ya+yb)/2,H-.02)); g.add(top); } }
   // white yard gantry on the Patio 1 rails, south leg next to the halls (position along the rails is approximate)
-  gantryY(66,Y_RIEL_S,340,10.5,g);
+  gantryY(66,Y_RIEL_S,Y_RIEL_N,10.5,g);
   // gantries of Patio 4 and Patio 6: girders where the plan draws them (x 99.6 y134.8-167.8; x 94.8 y80.8-113.9), legs on the rails (Luis, 26 nov)
   gantryY(99.6,142.3,160,10.5,g,7.6); gantryY(94.8,88,106.3,10.5,g,7.35);
   // white sheet building beside the north leg (approximate)
   // (shed removed: Luis confirmed it does not exist, 26 nov)
   // 2 m wall between Patio 1 and the parking (plan curb line, y≈349.3), concrete block with pilasters (Luis, 26 nov)
-  // 11 dic (Luis, medido en sitio): de la baranda de la Kunz (borde y 340.65) a la pared hay 7 m → cara sur 347.65, eje 347.75
+  // 11 dic (Luis, medido en sitio): de la baranda de la Kunz (borde y 340.65) a la pared hay 7 m → (con riel norte en 340.08) baranda 340.73, cara sur 347.73, eje 347.83
   // (el plano la dibuja ~0.7 m más al norte, en la franja achurada 348.22-348.69)
   // 11 dic (Luis): la pared sigue al este hasta la línea del plano en x≈170; de ahí a la derecha es la rampa
   { const a=[49.6,Y_PARED], b=[X_RAMPA,Y_PARED], h=2; const L=Math.hypot(b[0]-a[0],b[1]-a[1]), ang=Math.atan2(b[1]-a[1],b[0]-a[0]);
@@ -821,7 +822,7 @@ function textMesh(s,h,rotDeg){
   m.rotation.x=-Math.PI/2; m.rotation.z=rotDeg*Math.PI/180; return m;
 }
 // raised parking zone north of the Patio 1 wall, 2 m up, flush with the wall top (Luis, 26 nov)
-const Y_PARED=347.75, Y_PARQ=Y_PARED+.1; // eje de la pared de 2 m y borde sur del parqueo elevado (Luis, 11 dic)
+const Y_PARED=347.83, Y_PARQ=Y_PARED+.1; // eje de la pared de 2 m y borde sur del parqueo elevado (Luis, 11 dic)
 // borde oeste de la rampa de camiones, tal como lo dibuja el plano: curva que sale de la pared (x≈167.6) y baja hasta la recta x 170.17 (Luis, 11 dic)
 const RAMPA_BORDE=[[166.85,349.84],[167.44,348.04],[168.27,346.34],[169.12,344.59],[169.73,342.76],[170.10,340.86],[170.20,338.92],[170.17,313.39]];
 function xRampa(y){ const B=RAMPA_BORDE; if(y>=B[0][1]) return B[0][0]; for(let i=0;i<B.length-1;i++){ const a=B[i],b=B[i+1]; if(y<=a[1]&&y>=b[1]){ const t=(a[1]-y)/(a[1]-b[1]); return a[0]+(b[0]-a[0])*t; } } return B[B.length-1][0]; }
