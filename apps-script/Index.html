@@ -904,7 +904,7 @@ function siteExtras(){ const g=new THREE.Group(); g.name="extras";
     // caseta del parqueo (Luis, foto 11 dic): paneles prefabricados blancos con costillas, rejas grises, puerta gris,
     // gabinete del extintor y techo de teja roja con alero y vigas de madera; acera alrededor con orilla amarilla
     { const G0=g; { const g=new THREE.Group(); // se arma mirando al sur y luego se gira 90° para que rejas y puerta miren al este, al parqueo (Luis)
-      const bx=95.6, by=362.3, L=8, Wd=4.4, bh=2.6, z0=H+.1, xa=bx-L/2, xb=bx+L/2, ya=by-Wd/2, yb=by+Wd/2;
+      const bx=95.6, by=360.0, L=8, Wd=4.4, bh=2.6, z0=H+.1, xa=bx-L/2, xb=bx+L/2, ya=by-Wd/2, yb=by+Wd/2;
       const PW=new THREE.MeshStandardMaterial({color:0xf1f1ee,roughness:.9}), GRY=new THREE.MeshStandardMaterial({color:0x5d6468,roughness:.5,metalness:.4}),
             WOOD=new THREE.MeshStandardMaterial({color:0x5e4a38,roughness:.95}), TEJA=new THREE.MeshStandardMaterial({color:0xc4673f,roughness:.8,side:THREE.DoubleSide,flatShading:true}),
             DIM=new THREE.MeshStandardMaterial({color:0x2a2f33,roughness:.8});
