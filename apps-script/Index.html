@@ -534,6 +534,27 @@ function oficinasYAlmacen(d){ const g=new THREE.Group();
     // patio con zacate, palmas, mesa redonda de concreto con bancas y una sombrilla
     g.add(prism([[17.39,320.8],[31.8,320.8],[31.8,331],[16.46,331]],.04,GR));
     const sd=box(2.2,.06,7.0,CLv); sd.position.copy(W(30.7,327.5,.03)); g.add(sd); // camino de concreto que sigue al norte pegado al edificio (Luis)
+    // pared oeste de las oficinas (x 31.8) que da a la zona verde (Luis, foto marcada): puerta, dos ventanitas altas, unidad del aire y ventana grande
+    { const XW=31.8, GL=new THREE.MeshStandardMaterial({color:0x2a353c,roughness:.2,metalness:.35}), AL=new THREE.MeshStandardMaterial({color:0xd5d9db,metalness:.5,roughness:.4});
+      const win=(y0,y1,z0,z1)=>{ const w=y1-y0,h=z1-z0,yc=(y0+y1)/2,zc=(z0+z1)/2;
+        const f=box(.06,h+.1,w+.1,AL); f.position.copy(W(XW-.03,yc,zc)); g.add(f);
+        const gl=box(.04,h,w,GL); gl.position.copy(W(XW-.07,yc,zc)); g.add(gl);
+        const n=Math.max(1,Math.round(w/1.0)); for(let k=1;k<n;k++){ const m=box(.05,h,.05,AL); m.position.copy(W(XW-.09,y0+w*k/n,zc)); g.add(m); }
+        const sill=box(.14,.05,w+.16,AL); sill.position.copy(W(XW-.07,yc,z0-.06)); g.add(sill); };
+      win(321.1,324.7,.55,2.1);              // ventana grande (V)
+      win(327.6,328.4,2.2,2.65); win(326.2,327.2,2.2,2.65);   // dos ventanitas altas (V)
+      // puerta (P)
+      { const DM=new THREE.MeshStandardMaterial({color:0x5b6670,roughness:.5,metalness:.3});
+        const fr=box(.07,2.2,1.1,AL); fr.position.copy(W(XW-.035,330.3,1.1)); g.add(fr);
+        const dp=box(.05,2.1,.95,DM); dp.position.copy(W(XW-.08,330.3,1.05)); g.add(dp);
+        const h=box(.06,.04,.16,AL); h.position.copy(W(XW-.13,329.95,1.0)); g.add(h); }
+      // unidad exterior del aire acondicionado (A) sobre ménsulas
+      { const AC=new THREE.MeshStandardMaterial({color:0xeceeed,roughness:.6}), DK=new THREE.MeshStandardMaterial({color:0x3b4246,roughness:.6,metalness:.3});
+        const u=box(.38,.62,.85,AC); u.position.copy(W(XW-.21,325.55,.98)); g.add(u);
+        const fan=new THREE.Mesh(new THREE.CylinderGeometry(.24,.24,.02,24),DK); fan.rotation.z=Math.PI/2; fan.position.copy(W(XW-.41,325.4,.98)); g.add(fan);
+        for(const y of [325.25,325.85]){ const br=box(.45,.05,.05,DK); br.position.copy(W(XW-.22,y,.64)); g.add(br); }
+        const pipe=new THREE.Mesh(new THREE.CylinderGeometry(.025,.025,.9,8),new THREE.MeshStandardMaterial({color:0xf2f2f2})); pipe.position.copy(W(XW-.05,326.02,1.6)); g.add(pipe); }
+    }
     const TR=new THREE.MeshStandardMaterial({color:0x7a6a55,roughness:.9}), LF=new THREE.MeshStandardMaterial({color:0x3f7f35,roughness:.85,side:THREE.DoubleSide});
     // sin palmas ni árboles en la zona verde (Luis, v100)
     // cerca de malla ciclón con tubos galvanizados en el borde oeste de la zona verde (Luis, foto de referencia)
