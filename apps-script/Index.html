@@ -539,10 +539,15 @@ function oficinasYAlmacen(d){ const g=new THREE.Group();
       const win=(y0,y1,z0,z1)=>{ const w=y1-y0,h=z1-z0,yc=(y0+y1)/2,zc=(z0+z1)/2;
         const f=box(.06,h+.1,w+.1,AL); f.position.copy(W(XW-.03,yc,zc)); g.add(f);
         const gl=box(.04,h,w,GL); gl.position.copy(W(XW-.07,yc,zc)); g.add(gl);
-        const n=Math.max(1,Math.round(w/1.0)); for(let k=1;k<n;k++){ const m=box(.05,h,.05,AL); m.position.copy(W(XW-.09,y0+w*k/n,zc)); g.add(m); }
         const sill=box(.14,.05,w+.16,AL); sill.position.copy(W(XW-.07,yc,z0-.06)); g.add(sill); };
-      win(321.1,324.7,.55,2.1);              // ventana grande (V)
+      win(320.95,324.85,.45,2.3);            // ventana grande de un solo vidrio (V), Luis v104
       win(327.6,328.4,2.2,2.65); win(326.2,327.2,2.2,2.65);   // dos ventanitas altas (V)
+      // pared sur del ala norte (y 331, mira a la zona verde): dos ventanas grandes iguales a la de arriba (Luis, v104)
+      const winS=(x0,x1,z0,z1)=>{ const w=x1-x0,h=z1-z0,xc=(x0+x1)/2,zc=(z0+z1)/2, YW=331;
+        const f=box(w+.1,h+.1,.06,AL); f.position.copy(W(xc,YW-.03,zc)); g.add(f);
+        const gl=box(w,h,.04,GL); gl.position.copy(W(xc,YW-.07,zc)); g.add(gl);
+        const sill=box(w+.16,.05,.14,AL); sill.position.copy(W(xc,YW-.07,z0-.06)); g.add(sill); };
+      winS(18.2,22.1,.45,2.3); winS(24.6,28.5,.45,2.3);
       // puerta (P)
       { const DM=new THREE.MeshStandardMaterial({color:0x5b6670,roughness:.5,metalness:.3});
         const fr=box(.07,2.2,1.1,AL); fr.position.copy(W(XW-.035,330.3,1.1)); g.add(fr);
