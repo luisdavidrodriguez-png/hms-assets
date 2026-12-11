@@ -950,13 +950,16 @@ function siteExtras(){ const g=new THREE.Group(); g.name="extras";
   // SANY truck crane parked on the road by the offices
   truckCrane(45,268,0,g);
   // entrance area (Luis' photos, 26 nov): boom barrier, jersey barriers, stop sign, crossings, mango trees, yellow stairs up to the raised parking
-  { const post=box(.35,1.1,.35,new THREE.MeshStandardMaterial({color:0xcfd3d4,roughness:.6})); post.position.copy(W(38.9,345.2,.55)); g.add(post);
-    const A=[39.0,345.25], B=[44.6,346.1], L=Math.hypot(B[0]-A[0],B[1]-A[1]), n=8;
-    for(let i=0;i<n;i++){ const t=(i+.5)/n; const s=box(L/n,.08,.08,i%2?WHITE:RSTRIPE); s.position.copy(W(A[0]+(B[0]-A[0])*t,A[1]+(B[1]-A[1])*t,1.0)); s.rotation.y=Math.atan2(B[1]-A[1],B[0]-A[0]); g.add(s); }
+  { // dos agujas con su máquina cada una, una a cada lado, y un espacio pequeño en el medio (Luis, 11 dic)
+    const PM=new THREE.MeshStandardMaterial({color:0xcfd3d4,roughness:.6}), M1=[38.9,345.2], M2=[44.95,346.12], gap=.3;
+    const ux=M2[0]-M1[0], uy=M2[1]-M1[1], D=Math.hypot(ux,uy), dx=ux/D, dy=uy/D, La=(D-.35-gap)/2;
+    for(const [M,sg] of [[M1,1],[M2,-1]]){ const post=box(.35,1.1,.35,PM); post.position.copy(W(M[0],M[1],.55)); post.rotation.y=Math.atan2(dy,dx); g.add(post);
+      const A=[M[0]+sg*dx*.18,M[1]+sg*dy*.18], B=[A[0]+sg*dx*La,A[1]+sg*dy*La], n=5;
+      for(let i=0;i<n;i++){ const t=(i+.5)/n; const s=box(La/n,.08,.08,i%2?WHITE:RSTRIPE); s.position.copy(W(A[0]+(B[0]-A[0])*t,A[1]+(B[1]-A[1])*t,1.0)); s.rotation.y=Math.atan2(dy,dx); g.add(s); } }
     g.add(barrier(45.2,344.6,95,2)); g.add(barrier(38.6,347.4,95,1.6));
     const sp=box(.07,2.3,.07,STEEL); sp.position.copy(W(45.6,343.2,1.15)); g.add(sp);
     const oc=new THREE.Mesh(new THREE.CylinderGeometry(.38,.38,.03,8),new THREE.MeshStandardMaterial({color:0xc8251c,roughness:.6})); oc.rotation.x=Math.PI/2; oc.rotation.y=Math.PI/8; oc.position.copy(W(45.6,343.25,2.1)); g.add(oc);
-    zebra(41.6,342.6,8,7,3,g); zebra(30.5,357.2,98,7,3,g); zebra(44.2,353.2,98,5,3,g);
+    /* paso peatonal frente a las agujas (41.6,342.6) quitado: no existe (Luis, 11 dic) */ zebra(30.5,357.2,98,7,3,g); zebra(44.2,353.2,98,5,3,g);
     const tree=(x,y,s)=>{ const t=new THREE.Group(); const tr=new THREE.Mesh(new THREE.CylinderGeometry(.22*s,.32*s,2.6*s,10),new THREE.MeshStandardMaterial({color:0x5e4a38,roughness:1})); tr.position.y=1.3*s; t.add(tr);
       const lf=new THREE.MeshStandardMaterial({color:0x3f6b35,roughness:1}); for(const [dx,dy,dz,r] of [[0,3.6,0,2.6],[1.4,3.2,.8,1.8],[-1.3,3.4,-.6,1.9],[.4,4.6,-.4,1.8],[-.6,3.1,1.2,1.6]]){ const c=new THREE.Mesh(new THREE.IcosahedronGeometry(r*s,1),lf); c.position.set(dx*s,dy*s,dz*s); t.add(c); }
       t.position.copy(W(x,y,lift(x,y))); g.add(t); };
