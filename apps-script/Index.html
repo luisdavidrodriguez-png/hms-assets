@@ -1142,6 +1142,96 @@ function mekaUnit(cx,cy,group,stairSide=-1){ const g=new THREE.Group(); const le
   // stairs and water/additive tanks at ground
   const wt=cyl(.9,.9,2.6,DARK); wt.position.copy(W(cx+3,cy-1.2,1.3)); g.add(wt); const at=cyl(.6,.6,1.6,DARK); at.position.copy(W(cx+3,cy+.9,.8)); g.add(at);
   group.add(g); return {cementInlet:W(cx+1.5,cy+.6,legH+5.1)}; }
+// ---------- patio de agregados entre la Nave 1 y la Losa Lex (Luis, 11 dic, 11 fotos + plano) ----------
+// apartados de bloques de concreto (plano), tolva con rampa para el cargador, banda cubierta que sube a la torre,
+// pasillo peatonal pegado a la Nave 1 y banda café que lleva el agregado a la meka este.
+function aggBlockTex(){ const c=document.createElement("canvas"); c.width=256; c.height=128; const x=c.getContext("2d");
+  x.fillStyle="#a9aca8"; x.fillRect(0,0,256,128);
+  for(let i=0;i<700;i++){ const v=90+Math.random()*70|0; x.fillStyle=`rgba(${v},${v},${v-4},.14)`; x.fillRect(Math.random()*256,Math.random()*128,2+Math.random()*3,2); }
+  x.strokeStyle="rgba(72,76,74,.6)"; x.lineWidth=3;
+  for(let r=0;r<2;r++){ const y=r*64; x.beginPath(); x.moveTo(0,y+1.5); x.lineTo(256,y+1.5); x.stroke(); const off=r?64:0; for(let k=-1;k<3;k++){ const xx=off+k*128; x.beginPath(); x.moveTo(xx,y); x.lineTo(xx,y+64); x.stroke(); } }
+  const t=new THREE.CanvasTexture(c); t.wrapS=t.wrapT=THREE.RepeatWrapping; t.colorSpace=THREE.SRGBColorSpace; return t; }
+function stripeTex(){ const c=document.createElement("canvas"); c.width=128; c.height=32; const x=c.getContext("2d");
+  x.fillStyle="#f0c419"; x.fillRect(0,0,128,32); x.fillStyle="#1d1d1b"; for(let i=-1;i<5;i++){ x.beginPath(); x.moveTo(i*32,32); x.lineTo(i*32+16,32); x.lineTo(i*32+32,0); x.lineTo(i*32+16,0); x.closePath(); x.fill(); }
+  const t=new THREE.CanvasTexture(c); t.wrapS=t.wrapT=THREE.RepeatWrapping; t.colorSpace=THREE.SRGBColorSpace; return t; }
+function ribTex(){ const c=document.createElement("canvas"); c.width=16; c.height=128; const x=c.getContext("2d");
+  x.fillStyle="#9fa9a4"; x.fillRect(0,0,16,128); for(let i=0;i<8;i++){ x.fillStyle="rgba(55,64,60,.45)"; x.fillRect(0,i*16,16,3); x.fillStyle="rgba(255,255,255,.35)"; x.fillRect(0,i*16+5,16,2); }
+  const t=new THREE.CanvasTexture(c); t.wrapS=t.wrapT=THREE.RepeatWrapping; t.colorSpace=THREE.SRGBColorSpace; return t; }
+function aggregateYard(g){ const BT=aggBlockTex();
+  const muro=(a,b,h,t)=>{ const L=Math.hypot(b[0]-a[0],b[1]-a[1]); const tx=BT.clone(); tx.needsUpdate=true; tx.repeat.set(L/3.2,h/1.6);
+    const m=withEdges(new THREE.Mesh(new THREE.BoxGeometry(L,h,t),new THREE.MeshStandardMaterial({map:tx,roughness:.95})));
+    m.position.copy(W((a[0]+b[0])/2,(a[1]+b[1])/2,h/2)); m.rotation.y=Math.atan2(b[1]-a[1],b[0]-a[0]); m.userData.lbl="apartado de agregado"; g.add(m); return m; };
+  // 1) cuatro apartados abiertos al norte, como en el plano: pared de fondo en y 259.7 y divisiones cada ~7.2 m, 8.6 m de fondo
+  const XS=[131.03,138.31,145.52,152.75,159.96], YB=259.7, YF=268.3, HM=3.2;
+  muro([XS[0]-.15,YB],[XS[4]+.15,YB],HM,.3);
+  for(const x of XS) muro([x,YB],[x,YF],HM,.3);
+  // montículos de arena y piedra contra la pared de fondo (medio cono, el lado plano pegado a la pared)
+  const COL=[0xcab68f,0x8d8e8a,0x6c6d69,0xb7a47e];
+  for(let i=0;i<4;i++){ const x0=XS[i]+.15, x1=XS[i+1]-.15, cx=(x0+x1)/2;
+    const geo=new THREE.ConeGeometry(1,1,28,3,true,Math.PI/2,Math.PI); const m=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({color:COL[i],roughness:1,side:THREE.DoubleSide}));
+    m.scale.set((x1-x0)/2*.97,2.7,5.6); m.position.copy(W(cx,YB+.16,1.35)); m.userData.lbl="pila de agregado"; g.add(m); }
+  // 2) tolva de la rampa (cuadro rojo del plano, al este del pasillo): marco azul, embudo y parrilla arriba
+  const AZ=new THREE.MeshStandardMaterial({color:0x2f6fb3,roughness:.6});
+  const hx0=117.45, hx1=120.8, hy0=282.6, hy1=289.0, hT=2.6, hcx=(hx0+hx1)/2, hcy=(hy0+hy1)/2;
+  for(const x of [hx0+.15,hx1-.15]) for(const y of [hy0+.15,hy1-.15]){ const p=box(.3,hT,.3,AZ); p.position.copy(W(x,y,hT/2)); g.add(p); }
+  for(const y of [hy0+.15,hy1-.15]){ const b=box(hx1-hx0,.3,.3,AZ); b.position.copy(W(hcx,y,hT-.15)); g.add(b); }
+  for(const x of [hx0+.15,hx1-.15]){ const b=box(.3,.3,hy1-hy0,AZ); b.position.copy(W(x,hcy,hT-.15)); g.add(b); }
+  { const fg=new THREE.CylinderGeometry(Math.SQRT1_2,Math.SQRT1_2*.22,1.6,4,1); fg.rotateY(Math.PI/4); const f=withEdges(new THREE.Mesh(fg,STEEL),10); f.scale.set(hx1-hx0-.4,1,hy1-hy0-.4); f.position.copy(W(hcx,hcy,hT-.95)); g.add(f);
+    for(let y=hy0+.6;y<hy1-.4;y+=.5){ const r=box(hx1-hx0-.4,.08,.08,DARK); r.position.copy(W(hcx,y,hT-.05)); g.add(r); } }
+  { const w=box(.3,hT,hy1-hy0+.3,CONC); w.position.copy(W(hx1+.15,hcy,hT/2)); g.add(w); }
+  // 3) rampa de tierra para el cargador: sale del patio hacia el oeste y da la vuelta al sur hasta la tolva (fotos);
+  //    bordillo con rayas amarillas y negras por dentro de la curva
+  { const pts=[[139,298.7],[131.5,298.8],[125.6,298.0],[122.1,296.0],[120.3,293.2],[119.9,290.6],[119.9,289.1]].map(p=>new THREE.Vector3(p[0],0,p[1]));
+    const cur=new THREE.CatmullRomCurve3(pts,false,"centripetal"), N=48, P=cur.getSpacedPoints(N), L=cur.getLength(), Wd=5.2, Hr=hT;
+    const hAt=i=>{ const t=Math.min(1,(i/N*L)/(L-3.5)); return Hr*t*t*(3-2*t); };
+    const LE=[],RE=[]; for(let i=0;i<=N;i++){ const a=P[Math.max(0,i-1)], b=P[Math.min(N,i+1)]; let dx=b.x-a.x, dy=b.z-a.z; const l=Math.hypot(dx,dy); dx/=l; dy/=l;
+      LE.push([P[i].x-dy*Wd/2,P[i].z+dx*Wd/2,hAt(i)]); RE.push([P[i].x+dy*Wd/2,P[i].z-dx*Wd/2,hAt(i)]); }
+    const pos=[],idx=[]; for(let i=0;i<=N;i++){ const l=LE[i],r=RE[i]; pos.push(l[0],l[2]+.02,-l[1], r[0],r[2]+.02,-r[1], l[0],0,-l[1], r[0],0,-r[1]); }
+    for(let i=0;i<N;i++){ const a=4*i,b=a+4; idx.push(a,b,a+1, a+1,b,b+1,  a,a+2,b, b,a+2,b+2,  a+1,b+1,a+3, a+3,b+1,b+3); }
+    { const k=4*N; idx.push(k,k+1,k+2, k+2,k+1,k+3); }
+    const rg=new THREE.BufferGeometry(); rg.setAttribute("position",new THREE.Float32BufferAttribute(pos,3)); rg.setIndex(idx); rg.computeVertexNormals();
+    const rm=new THREE.Mesh(rg,new THREE.MeshStandardMaterial({color:0xa19f99,roughness:1,side:THREE.DoubleSide})); rm.castShadow=rm.receiveShadow=true; rm.userData.noobst=true; g.add(rm);
+    for(const E of [LE,RE]) g.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(E.map(p=>new THREE.Vector3(p[0],p[2]+.03,-p[1]))),EDGE));
+    // bordillo de 0.6 m con rayas, del lado de adentro de la curva (izquierda al subir)
+    const st=stripeTex(); st.repeat.set(L/1.6,1); const cp=[],cu=[],ci=[]; let s=0;
+    for(let i=0;i<=N;i++){ if(i) s+=Math.hypot(LE[i][0]-LE[i-1][0],LE[i][1]-LE[i-1][1]); const p=LE[i]; cp.push(p[0],p[2],-p[1], p[0],p[2]+.6,-p[1]); cu.push(s/L,0, s/L,1); }
+    for(let i=0;i<N;i++){ const a=2*i; ci.push(a,a+2,a+1, a+1,a+2,a+3); }
+    const cg=new THREE.BufferGeometry(); cg.setAttribute("position",new THREE.Float32BufferAttribute(cp,3)); cg.setAttribute("uv",new THREE.Float32BufferAttribute(cu,2)); cg.setIndex(ci); cg.computeVertexNormals();
+    const cm=new THREE.Mesh(cg,new THREE.MeshStandardMaterial({map:st,roughness:.8,side:THREE.DoubleSide})); cm.castShadow=true; cm.userData.noobst=true; g.add(cm);
+    g.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(LE.map(p=>new THREE.Vector3(p[0],p[2]+.6,-p[1]))),EDGE));
+    for(let i=0;i<N;i++) OBST_EXTRA.push(Object.assign([[LE[i][0],LE[i][1]],[LE[i+1][0],LE[i+1][1]],[RE[i+1][0],RE[i+1][1]],[RE[i][0],RE[i][1]]],{lbl:"rampa de agregados"})); }
+  // 4) banda cubierta (lámina ondulada) de la tolva a la torre, con pasarela y baranda al oeste, sobre marcos de acero
+  { const a=W(119.1,284.0,1.0), b=W(119.1,222.5,22.5), len=a.distanceTo(b); const q=new THREE.Group(); q.position.copy(a).lerp(b,.5); q.lookAt(b);
+    q.add(box(1.3,.45,len,STEEL));
+    const rt=ribTex(); rt.repeat.set(1,len/1.2); const cv=new THREE.Mesh(new THREE.CylinderGeometry(.72,.72,len,20,1,true,-Math.PI/2,Math.PI),new THREE.MeshStandardMaterial({map:rt,roughness:.7,metalness:.15,side:THREE.DoubleSide}));
+    cv.rotation.x=-Math.PI/2; cv.position.y=.22; cv.castShadow=true; q.add(cv);
+    const tr=box(1.4,.9,len,new THREE.MeshStandardMaterial({color:0x6f7a80,transparent:true,opacity:.45})); tr.position.y=-.7; q.add(tr);
+    const pw=box(.8,.06,len,STEEL); pw.position.set(-1.1,-.2,0); q.add(pw);
+    const rl=box(.05,.05,len,STEEL); rl.position.set(-1.45,.8,0); q.add(rl); const rl2=rl.clone(); rl2.position.y=.35; q.add(rl2);
+    for(let z=-len/2;z<=len/2;z+=2){ const p=new THREE.Mesh(new THREE.BoxGeometry(.05,1,.05),STEEL); p.position.set(-1.45,.3,z); q.add(p); }
+    g.add(q);
+    for(const y of [278.5,271,263.5,256,248.5]){ const t=(284-y)/(284-222.5), h=1+t*21.5-.75;
+      for(const x of [117.75,120.4]){ const l=box(.3,h,.3,STEEL); l.position.copy(W(x,y,h/2)); g.add(l); }
+      const cb=box(2.95,.3,.3,STEEL); cb.position.copy(W(119.07,y,h-.15)); g.add(cb);
+      if(h>4) g.add(beam(W(117.75,y,.4),W(120.4,y,h-.5),.07)); } }
+  // 5) pasillo peatonal pegado a la Nave 1 (foto): acera con orilla amarilla del lado de la nave y muro con baranda del lado de la banda;
+  //    junto a la tolva y lo alto de la rampa el muro sube a la altura de la rampa. Malla verde de sombra en la cara de la nave.
+  { const y0=250.5, y1=300.5, xw=116.3; const wk=box(1.3,.1,y1-y0,CONC); wk.position.copy(W(xw,(y0+y1)/2,.05)); wk.userData.lbl="pasillo peatonal"; g.add(wk);
+    const ln=new THREE.Mesh(new THREE.BoxGeometry(.12,.012,y1-y0),YEL); ln.position.copy(W(115.75,(y0+y1)/2,.106)); g.add(ln);
+    for(const [ya,yb,h] of [[y0,282.6,1.0],[282.6,293.8,hT+.1],[293.8,y1,1.0]]){ const w=box(.22,h,yb-ya,CONC); w.position.copy(W(117.11,(ya+yb)/2,h/2)); w.userData.lbl="muro del pasillo"; g.add(w);
+      const rg=new THREE.Group(); railing([117.11,ya],[117.11,yb],rg,1.0); rg.position.y=h; g.add(rg); }
+    const gm=new THREE.Mesh(new THREE.PlaneGeometry(y1-y0-1,3),new THREE.MeshStandardMaterial({color:0x2f6a52,roughness:.9,transparent:true,opacity:.88,side:THREE.DoubleSide}));
+    gm.rotation.y=Math.PI/2; gm.position.copy(W(115.42,(y0+y1)/2,1.9)); gm.userData.noobst=true; g.add(gm); }
+  // 6) tolva al piso con techito de lámina y banda café que sube a la meka este (fotos)
+  { const TAN=new THREE.MeshStandardMaterial({color:0xb38b5d,roughness:.8}), cx=148.6, cy=247.9;
+    for(const dx of [-1.3,1.3]) for(const dy of [-1.3,1.3]){ const p=box(.25,3.6,.25,STEEL); p.position.copy(W(cx+dx,cy+dy,1.8)); g.add(p); }
+    const fg=new THREE.CylinderGeometry(Math.SQRT1_2,Math.SQRT1_2*.25,1.6,4,1); fg.rotateY(Math.PI/4); const f=withEdges(new THREE.Mesh(fg,STEEL),10); f.scale.set(2.6,1,2.6); f.position.copy(W(cx,cy,1.6)); g.add(f);
+    const rf=box(3.4,.08,3.6,new THREE.MeshStandardMaterial({color:0x9c6b4a,roughness:.8})); rf.position.copy(W(cx,cy,3.75)); rf.rotation.z=.22; g.add(rf);
+    const a=W(cx+.4,cy-1.2,.9), b=W(155.7,237.6,10.4), len=a.distanceTo(b); const m=box(1.2,.55,len,TAN); m.position.copy(a).lerp(b,.5); m.lookAt(b); g.add(m);
+    const sd=box(1.5,.25,len,new THREE.MeshStandardMaterial({color:0x8f6d47,roughness:.8})); sd.position.copy(m.position); sd.quaternion.copy(m.quaternion); sd.translateY(-.45); g.add(sd);
+    for(const t of [.3,.62]){ const p=a.clone().lerp(b,t); for(const s of [-.6,.6]){ const l=box(.22,p.y-.5,.22,STEEL); l.position.set(p.x+s,(p.y-.5)/2,p.z); g.add(l); } } }
+  // 7) agregado encima de las tolvas de la planta (en las fotos se ven los montículos oscuros arriba)
+  for(let i=0;i<6;i++){ const m=new THREE.Mesh(new THREE.ConeGeometry(1.15,.9,20),new THREE.MeshStandardMaterial({color:0x585b5c,roughness:1})); m.scale.set(1,1,2.1); m.position.copy(W(130.5+2.5*(i+.5),236.95,6.55)); g.add(m); } }
 function buildConcretePlant(){ const all=new THREE.Group(); all.name="planta-concreto";
   // Per Luis (25 nov): only one batching tower, set in the middle of the Tubos y Prefa hall and rising through its roof;
   // one cement silo kept (west pair, north one); the east tower and the other silos removed; 6 aggregate bins.
@@ -1163,6 +1253,7 @@ function buildConcretePlant(){ const all=new THREE.Group(); all.name="planta-con
   const s2=silo(163.96,243.0); all.add(s2.g); all.add(beam(s2.outlet,mk.cementInlet,.22,RED));
   all.add(aggregateBins(130.5,145.5,234.3,239.6,6));
   all.add(loader(137.4,246.5,180));
+  aggregateYard(all);
   all.traverse(o=>{ if(o.isMesh){ o.castShadow=true; o.receiveShadow=true; } });
   return all; }
 function textMesh(s,h,rotDeg){
