@@ -591,7 +591,7 @@ function siteExtras(){ const g=new THREE.Group(); g.name="extras";
       const sY=new THREE.Mesh(new THREE.BoxGeometry(.02,.45,.4),new THREE.MeshStandardMaterial({color:0xf2c418,roughness:.6})); sY.position.copy(W(gx,(ym+y1)/2,.82)); g.add(sY);
       const sW=new THREE.Mesh(new THREE.BoxGeometry(.02,.4,.4),new THREE.MeshStandardMaterial({color:0xf4f4f2,roughness:.7})); sW.position.copy(W(gx,(y0+ym)/2,.82)); g.add(sW); }
     // paso peatonal que sigue del pasillo al oeste, cruzando la calle, hasta la pared de las oficinas (x ≈ 32.6) (Luis, 11 dic)
-    { const yc=(yA+yB)/2, xO=32.6; for(let x=xW-.3;x>xO+.2;x-=.6){ const z=new THREE.Mesh(new THREE.PlaneGeometry(.3,2.0),ZM); z.rotation.x=-Math.PI/2; z.position.copy(W(x,yc,.03)); z.receiveShadow=true; g.add(z); } }
+    { const yc=(yA+yB)/2, xO=32.6; for(let x=xW-.2;x>xO+.1;x-=.4){ const z=new THREE.Mesh(new THREE.PlaneGeometry(.2,ancho-.2),ZM); /* mismas rayas que el pasillo (Luis) */ z.rotation.x=-Math.PI/2; z.position.copy(W(x,yc,.03)); z.receiveShadow=true; g.add(z); } }
     const P=[[xW,yS0],[xE,yS0],[xE,yB+.6],[xW,yB+.6]];  P.lbl="queda en el pasillo peatonal"; OBST_EXTRA.push(P); } /* barrier row at y226 removed (Luis, 27 nov) */
   // yellow railings along the casting beds inside the halls
   for(const x of [56,64]) railing([x,229.5],[x,303.5],g); // Naves 1 y 2 sin barandas internas (Luis, 25 nov)
