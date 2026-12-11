@@ -525,15 +525,15 @@ function oficinasYAlmacen(d){ const g=new THREE.Group();
   const A=[[17.39,320.8],[XF,320.8],[XF,274.1],[21.7,273.5]];                       // almacén de repuestos
   // oficinas (norte), con el paso a la zona verde: pasillo de x 29.6 a 31.8 que entra al norte hasta un patio con jardín (Luis, foto)
   // toda la parte oeste, de y 320.8 a 331 detrás del almacén, es zona verde (Luis, v98); las oficinas quedan al norte y al este
-  g.add(officeBlock({...d,pts:[[14.7,350.3],[35.7,353.3],[39.4,322.4],[XF,320.8],[31.8,320.8],[31.8,324],[33.5,324],[33.5,331],[16.46,331]]}));
+  g.add(officeBlock({...d,pts:[[14.7,350.3],[35.7,353.3],[39.4,322.4],[XF,320.8],[31.8,320.8],[31.8,331],[16.46,331]]}));
   { const CLv=new THREE.MeshStandardMaterial({color:0xc4c6c3,roughness:.95}), GR=new THREE.MeshStandardMaterial({color:0x5f9a3e,roughness:1});
     // pasillo de concreto con bordillos amarillos y grada con orilla amarilla a la entrada
     const pw=box(2.2,.15,3.2,CLv); pw.position.copy(W(30.7,322.4,.075)); g.add(pw);
     for(const x of [29.66,31.74]){ const c=box(.12,.17,3.2,YEL); c.position.copy(W(x,322.4,.085)); g.add(c); }
     const ed=box(2.2,.16,.1,YEL); ed.position.copy(W(30.7,320.85,.08)); g.add(ed);
     // patio con zacate, palmas, mesa redonda de concreto con bancas y una sombrilla
-    g.add(prism([[17.39,320.8],[31.8,320.8],[31.8,324],[33.5,324],[33.5,331],[16.46,331]],.04,GR));
-    const sd=box(2.2,.06,1.2,CLv); sd.position.copy(W(30.7,324.6,.03)); g.add(sd);
+    g.add(prism([[17.39,320.8],[31.8,320.8],[31.8,331],[16.46,331]],.04,GR));
+    const sd=box(2.2,.06,7.0,CLv); sd.position.copy(W(30.7,327.5,.03)); g.add(sd); // camino de concreto que sigue al norte pegado al edificio (Luis)
     const TR=new THREE.MeshStandardMaterial({color:0x7a6a55,roughness:.9}), LF=new THREE.MeshStandardMaterial({color:0x3f7f35,roughness:.85,side:THREE.DoubleSide});
     // sin palmas ni árboles en la zona verde (Luis, v100)
     // cerca de malla ciclón con tubos galvanizados en el borde oeste de la zona verde (Luis, foto de referencia)
@@ -545,13 +545,13 @@ function oficinasYAlmacen(d){ const g=new THREE.Group();
         const po=new THREE.Mesh(new THREE.CylinderGeometry(r,r,Hc+.1,10),GV); po.position.copy(W(x,y,(Hc+.1)/2)); g.add(po); }
       for(const z of [Hc,.12]){ const tr=new THREE.Mesh(new THREE.CylinderGeometry(.025,.025,L,8),GV); tr.position.copy(W((a[0]+b[0])/2,(a[1]+b[1])/2,z)); tr.rotation.order="YXZ"; tr.rotation.y=ang; tr.rotation.z=Math.PI/2; g.add(tr); } }
     const CO=new THREE.MeshStandardMaterial({color:0xb8b6ae,roughness:.9});
-    // una sola mesa redonda de concreto, con 4 bancas (una a cada lado) y la sombrilla amarilla encima, cerca de la cerca y del almacén (Luis, v101)
+    // una sola mesa redonda de concreto, con 4 bancas (una a cada lado) y la sombrilla crema encima, cerca de la cerca y del almacén (Luis, v101)
     { const mx=19.9, my=323.3;
       const tb=new THREE.Mesh(new THREE.CylinderGeometry(.6,.6,.08,20),CO); tb.position.copy(W(mx,my,.75)); g.add(tb); const tp=new THREE.Mesh(new THREE.CylinderGeometry(.15,.2,.72,10),CO); tp.position.copy(W(mx,my,.36)); g.add(tp);
       for(const [dx,dy,rot] of [[0,-1.0,0],[0,1.0,0],[-1.0,0,1],[1.0,0,1]]){ const bn=box(1.2,.08,.35,CO); bn.position.copy(W(mx+dx,my+dy,.45)); if(rot) bn.rotation.y=Math.PI/2; g.add(bn);
         for(const e of [-.42,.42]){ const lg=box(.12,.41,.25,CO); lg.position.copy(W(mx+dx+(rot?0:e),my+dy+(rot?e:0),.2)); if(rot) lg.rotation.y=Math.PI/2; g.add(lg); } }
       const up=new THREE.Mesh(new THREE.CylinderGeometry(.03,.03,2.4,6),new THREE.MeshStandardMaterial({color:0x9aa0a3})); up.position.copy(W(mx,my,1.2)); g.add(up);
-      const um=new THREE.Mesh(new THREE.ConeGeometry(1.5,.5,10,1,true),new THREE.MeshStandardMaterial({color:0xf2c418,roughness:.7,side:THREE.DoubleSide})); um.position.copy(W(mx,my,2.45)); g.add(um); } }
+      const um=new THREE.Mesh(new THREE.ConeGeometry(1.5,.5,10,1,true),new THREE.MeshStandardMaterial({color:0xf3e9c8,roughness:.8,side:THREE.DoubleSide})); um.position.copy(W(mx,my,2.45)); g.add(um); } }
   const H=4.2, Y_ENT=Y_RIEL_S-1.67, ym=(274.1+320.8)/2, LA=320.8-274.1;
   const NAVY=new THREE.MeshStandardMaterial({color:0x1d2f72,roughness:.6});
   const bt=corrugatedTex("#24398a","rgba(6,14,50,.55)",24); bt.repeat.set(1/1.2,1/H); const BL=new THREE.MeshStandardMaterial({map:bt,roughness:.55});
