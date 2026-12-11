@@ -548,6 +548,14 @@ function siteExtras(){ const g=new THREE.Group(); g.name="extras";
     [[53,226.6],[150,226.6]],[[53,209.4],[150,209.4]], [[150.6,88],[150.6,226]],[[169.6,88],[169.6,232]], // Tubos y Prefa, Losa Lex
     [[55,160],[150,160]],[[55,142.3],[150,142.3]],[[55,140.5],[150,140.5]],[[55,116],[150,116]],[[64,106.3],[150,106.3]],[[63,88],[150,88]],[[85,86.2],[170,86.2]],[[85,63.5],[170,63.5]] ];
   for(const [a,b] of R) rail(a,b,g);
+  // baranda baja amarilla al lado norte del riel norte de la Kunz (y 340), entre el riel y el pasillo: tubo a 30 cm de alto
+  // sobre postes, y en cada poste una platina pegada al piso de 45 cm, perpendicular (Luis, 11 dic, fotos)
+  { const x0=55, x1=157, yb=340.95, H=.30, tubo=.10, paso=2.5;
+    const viga=box(x1-x0,tubo,.15,YEL); viga.position.copy(W((x0+x1)/2,yb,H-tubo/2)); viga.castShadow=true; g.add(viga);
+    const ACERO=new THREE.MeshStandardMaterial({color:0x5b4a3c,roughness:.85});
+    const n=Math.round((x1-x0)/paso); for(let i=0;i<=n;i++){ const x=x0+(x1-x0)*i/n;
+      const p=box(.08,H-tubo,.08,YEL); p.position.copy(W(x,yb,(H-tubo)/2)); g.add(p);
+      const pl=new THREE.Mesh(new THREE.BoxGeometry(.06,.012,.45),ACERO); pl.position.copy(W(x,yb+.15,.006)); pl.receiveShadow=true; g.add(pl); } }
   // white yard gantry on the Patio 1 rails, south leg next to the halls (position along the rails is approximate)
   gantryY(66,310,340,10.5,g);
   // gantries of Patio 4 and Patio 6: girders where the plan draws them (x 99.6 y134.8-167.8; x 94.8 y80.8-113.9), legs on the rails (Luis, 26 nov)
