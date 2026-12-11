@@ -648,8 +648,11 @@ function oficinasYAlmacen(d){ const g=new THREE.Group();
       const sm=[WHITE,WHITE,WHITE,WHITE,new THREE.MeshStandardMaterial({map:pasoSignTex(),roughness:.5}),WHITE];
       const sg=new THREE.Mesh(new THREE.BoxGeometry(.75,.95,.04),sm); sg.position.copy(W(q[0],q[1],1.75)); sg.rotation.y=ang+Math.PI*.15; g.add(sg); } }
   // jardinera con bordillo amarillo y arbusto podado redondo sobre tronco, al este del corredor; zona rayada amarilla al sur
-  { const cx=40.73, cy=319.55; /* pegada a la baranda, en la esquina de afuera (Luis) */ const pl=box(2.2,.3,1.8,YEL); pl.position.copy(W(cx,cy,.15)); g.add(pl);
-    const so=box(1.9,.04,1.5,new THREE.MeshStandardMaterial({color:0x5d4a36,roughness:1})); so.position.copy(W(cx,cy,.31)); g.add(so);
+  { const A0=[XF,320.8], B0=[39.4,322.4], LL=Math.hypot(B0[0]-A0[0],B0[1]-A0[1]), ux=(B0[0]-A0[0])/LL, uy=(B0[1]-A0[1])/LL, an=Math.atan2(uy,ux);
+    // alineada con el corredor, por fuera de la baranda y con la orilla este en línea con la esquina (Luis)
+    const sC=LL+2.0-1.1, oC=2.4+.9+.05, cx=A0[0]+ux*sC+uy*oC, cy=A0[1]+uy*sC-ux*oC;
+    const pl=box(2.2,.3,1.8,YEL); pl.position.copy(W(cx,cy,.15)); pl.rotation.y=an; g.add(pl);
+    const so=box(1.9,.04,1.5,new THREE.MeshStandardMaterial({color:0x5d4a36,roughness:1})); so.position.copy(W(cx,cy,.31)); so.rotation.y=an; g.add(so);
     const tr=new THREE.Mesh(new THREE.CylinderGeometry(.08,.1,.7,8),new THREE.MeshStandardMaterial({color:0x5b4632})); tr.position.copy(W(cx,cy,.5)); g.add(tr);
     const bu=new THREE.Mesh(new THREE.SphereGeometry(.75,18,14),new THREE.MeshStandardMaterial({color:0x2f6d2b,roughness:.9})); bu.scale.set(1,.75,1); bu.position.copy(W(cx,cy,1.3)); bu.castShadow=true; g.add(bu);
     for(const [dx,dy] of [[-.7,.3],[.7,-.2]]){ const m=new THREE.Mesh(new THREE.ConeGeometry(.3,.8,9),new THREE.MeshStandardMaterial({color:0x5f8f45,roughness:.9})); m.position.copy(W(cx+dx,cy+dy,.55)); g.add(m); }
