@@ -579,7 +579,7 @@ function siteExtras(){ const g=new THREE.Group(); g.name="extras";
     const ACERO=new THREE.MeshStandardMaterial({color:0x5b4a3c,roughness:.85});
     const n=Math.round((x1-x0)/paso); for(let i=0;i<=n;i++){ const x=x0+(x1-x0)*i/n;
       const p=box(.08,H-tubo,.08,YEL); p.position.copy(W(x,yb,(H-tubo)/2)); g.add(p);
-      const pl=new THREE.Mesh(new THREE.BoxGeometry(.06,.012,.45),ACERO); pl.position.copy(W(x,yb+.15,.006)); pl.receiveShadow=true; g.add(pl); } }
+      const pl=new THREE.Mesh(new THREE.BoxGeometry(.06,.012,.45),ACERO); pl.position.copy(W(x,yb+.175,.006)); /* de yb-0.05 a yb+0.40: poste en la punta, platina hacia el pasillo */ pl.receiveShadow=true; g.add(pl); } }
   // white yard gantry on the Patio 1 rails, south leg next to the halls (position along the rails is approximate)
   gantryY(66,310,340,10.5,g);
   // gantries of Patio 4 and Patio 6: girders where the plan draws them (x 99.6 y134.8-167.8; x 94.8 y80.8-113.9), legs on the rails (Luis, 26 nov)
@@ -587,7 +587,9 @@ function siteExtras(){ const g=new THREE.Group(); g.name="extras";
   // white sheet building beside the north leg (approximate)
   // (shed removed: Luis confirmed it does not exist, 26 nov)
   // 2 m wall between Patio 1 and the parking (plan curb line, y≈349.3), concrete block with pilasters (Luis, 26 nov)
-  { const a=[49.6,348.45], b=[161.0,348.45], h=2; /* on the hatched band of the plan (Luis, 26 nov) */ const L=Math.hypot(b[0]-a[0],b[1]-a[1]), ang=Math.atan2(b[1]-a[1],b[0]-a[0]);
+  // 11 dic (Luis, medido en sitio): de la baranda de la Kunz (borde y 340.65) a la pared hay 7 m → cara sur 347.65, eje 347.75
+  // (el plano la dibuja ~0.7 m más al norte, en la franja achurada 348.22-348.69)
+  { const a=[49.6,Y_PARED], b=[161.0,Y_PARED], h=2; const L=Math.hypot(b[0]-a[0],b[1]-a[1]), ang=Math.atan2(b[1]-a[1],b[0]-a[0]);
     const wall=withEdges(new THREE.Mesh(new THREE.BoxGeometry(L,h,.2),CONC)); wall.position.copy(W((a[0]+b[0])/2,(a[1]+b[1])/2,h/2)); wall.rotation.y=ang; g.add(wall);
     const n=Math.round(L/3); for(let i=0;i<=n;i++){ const t=i/n; const p=box(.35,h+.15,.35,CONC_D); p.position.copy(W(a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,(h+.15)/2)); g.add(p); }
     const cap=box(L,.1,.3,CONC_D); cap.position.copy(W((a[0]+b[0])/2,(a[1]+b[1])/2,h+.05)); cap.rotation.y=ang; g.add(cap); }
@@ -776,7 +778,8 @@ function textMesh(s,h,rotDeg){
   m.rotation.x=-Math.PI/2; m.rotation.z=rotDeg*Math.PI/180; return m;
 }
 // raised parking zone north of the Patio 1 wall, 2 m up, flush with the wall top (Luis, 26 nov)
-const ELEV_H=2, ELEV=[[49.6,348.35],[166.3,348.35],[165.6,353.5],[164.3,358],[162.9,363.8],[163.1,367],[162,370.1],[161,371.5],[159.8,372.6],[156.4,372.3],[153.8,372.8],[142.9,373.4],[136.9,372.8],[126.8,371.3],[50.7,359.9],[49.2,356.5],[48.9,352.5]];
+const Y_PARED=347.75, Y_PARQ=Y_PARED+.1; // eje de la pared de 2 m y borde sur del parqueo elevado (Luis, 11 dic)
+const ELEV_H=2, ELEV=[[49.6,Y_PARQ],[166.3,Y_PARQ],[165.6,353.5],[164.3,358],[162.9,363.8],[163.1,367],[162,370.1],[161,371.5],[159.8,372.6],[156.4,372.3],[153.8,372.8],[142.9,373.4],[136.9,372.8],[126.8,371.3],[50.7,359.9],[49.2,356.5],[48.9,352.5]];
 function inPoly(x,y,P){ let c=false; for(let i=0,j=P.length-1;i<P.length;j=i++){ const [xi,yi]=P[i],[xj,yj]=P[j]; if(((yi>y)!==(yj>y))&&(x<(xj-xi)*(y-yi)/(yj-yi)+xi)) c=!c; } return c; }
 const lift=(x,y)=>inPoly(x,y,ELEV)?ELEV_H:0;
 const introLista=new Promise(r=>setTimeout(r,matchMedia("(prefers-reduced-motion:reduce)").matches?0:2700));
@@ -817,14 +820,14 @@ async function loadPlan(){
     // truck lane south of the car slope: raised fill held by a side wall that starts at half the 2 m wall (1 m)
     // and fades to ground level going south along the curb (Luis, 26 nov)
     { const yN=361, yS=318, hN=2.0, xW=161.0, xE=171.6, xF=175.2, NY=72, XS=[xW,162.5,164,165.6,166.5,168,169.5,171,xE,172.8,174,xF];
-      const sm=t=>{t=Math.min(1,Math.max(0,t)); return t*t*(3-2*t);}; const yT=yN+8; const yP=348.35; const hy=y=>y<=yP?hN*sm((y-yS)/(yP-yS)):y<=yN?hN:hN*(1-sm((y-yN)/(yT-yN))); // flush with the parking (2 m) along its south edge // rises south->north, then rolls off north into the car slope
+      const sm=t=>{t=Math.min(1,Math.max(0,t)); return t*t*(3-2*t);}; const yT=yN+8; const yP=Y_PARQ; const hy=y=>y<=yP?hN*sm((y-yS)/(yP-yS)):y<=yN?hN:hN*(1-sm((y-yN)/(yT-yN))); // flush with the parking (2 m) along its south edge // rises south->north, then rolls off north into the car slope
       const hx=x=>x<=xE?1:1-sm((x-xE)/(xF-xE));
       const pos=[],uv=[],idx=[]; for(let i=0;i<=NY;i++){ const y=yS+(yT-yS)*i/NY; for(const x of XS){ const h=hy(y)*hx(x)+.012; pos.push(x,h,-y); uv.push(x,y); } }
       const nx=XS.length; for(let i=0;i<NY;i++) for(let j=0;j<nx-1;j++){ const a=i*nx+j,b=a+nx; idx.push(a,a+1,b, a+1,b+1,b); }
       const tg=new THREE.BufferGeometry(); tg.setAttribute('position',new THREE.Float32BufferAttribute(pos,3)); tg.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2)); tg.setIndex(idx); tg.computeVertexNormals();
       const tl=new THREE.Mesh(tg,new THREE.MeshStandardMaterial({map:pm.map,roughness:1,side:THREE.DoubleSide})); tl.receiveShadow=tl.castShadow=true; scene.add(tl);
       // side wall on the Patio 1 side, following the relief down to the ground
-      const wp=[],wi=[]; const yWE=348.35; for(let i=0;i<=NY;i++){ const y=yS+(yWE-yS)*i/NY, h=hy(y)+.1; wp.push(xW,0,-y, xW,h,-y); }
+      const wp=[],wi=[]; const yWE=Y_PARQ; for(let i=0;i<=NY;i++){ const y=yS+(yWE-yS)*i/NY, h=hy(y)+.1; wp.push(xW,0,-y, xW,h,-y); }
       for(let i=0;i<NY;i++){ const a=2*i; wi.push(a,a+2,a+1, a+1,a+2,a+3); }
       const wg=new THREE.BufferGeometry(); wg.setAttribute('position',new THREE.Float32BufferAttribute(wp,3)); wg.setIndex(wi); wg.computeVertexNormals();
       const wm=new THREE.Mesh(wg,new THREE.MeshStandardMaterial({color:CONC.color,roughness:.9,side:THREE.DoubleSide})); wm.castShadow=wm.receiveShadow=true; scene.add(wm);
