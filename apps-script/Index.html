@@ -903,7 +903,8 @@ function siteExtras(){ const g=new THREE.Group(); g.name="extras";
     tr.position.copy(W(103.1,366.8,H)); g.add(tr);
     // caseta del parqueo (Luis, foto 11 dic): paneles prefabricados blancos con costillas, rejas grises, puerta gris,
     // gabinete del extintor y techo de teja roja con alero y vigas de madera; acera alrededor con orilla amarilla
-    { const bx=95.6, by=362.3, L=8, Wd=4.4, bh=2.6, z0=H+.1, xa=bx-L/2, xb=bx+L/2, ya=by-Wd/2, yb=by+Wd/2;
+    { const G0=g; { const g=new THREE.Group(); // se arma mirando al sur y luego se gira 90° para que rejas y puerta miren al este, al parqueo (Luis)
+      const bx=95.6, by=362.3, L=8, Wd=4.4, bh=2.6, z0=H+.1, xa=bx-L/2, xb=bx+L/2, ya=by-Wd/2, yb=by+Wd/2;
       const PW=new THREE.MeshStandardMaterial({color:0xf1f1ee,roughness:.9}), GRY=new THREE.MeshStandardMaterial({color:0x5d6468,roughness:.5,metalness:.4}),
             WOOD=new THREE.MeshStandardMaterial({color:0x5e4a38,roughness:.95}), TEJA=new THREE.MeshStandardMaterial({color:0xc4673f,roughness:.8,side:THREE.DoubleSide,flatShading:true}),
             DIM=new THREE.MeshStandardMaterial({color:0x2a2f33,roughness:.8});
@@ -940,7 +941,8 @@ function siteExtras(){ const g=new THREE.Group(); g.name="extras";
       for(const [cx,cy,w,d] of [[bx,Y0,X1-X0,.12],[bx,Y1,X1-X0,.12],[X0,by,.12,Y1-Y0],[X1,by,.12,Y1-Y0]]){ const f=box(w,.22,d,WOOD); f.position.copy(W(cx,cy,zt-.1)); g.add(f); }
       for(const [cx,cy,w,d] of [[bx,ya,L+.1,.12],[bx,yb,L+.1,.12],[xa,by,.12,Wd+.1],[xb,by,.12,Wd+.1]]){ const f=box(w,.2,d,WOOD); f.position.copy(W(cx,cy,z0+bh+.1)); g.add(f); }
       for(let x=X0+.3;x<X1;x+=.6) for(const [y0,y1] of [[Y0,ya],[yb,Y1]]){ const rf=box(.07,.12,y1-y0,WOOD); rf.position.copy(W(x,(y0+y1)/2,zt-.12)); g.add(rf); }
-      OBST_EXTRA.push(Object.assign([[xa,ya],[xb,ya],[xb,yb],[xa,yb]],{lbl:"caseta del parqueo"})); } }
+      const c=W(bx,by,0); for(const ch of g.children) ch.position.sub(c); g.position.copy(c); g.rotation.y=Math.PI/2; G0.add(g);
+      OBST_EXTRA.push(Object.assign([[bx-Wd/2,by-L/2],[bx+Wd/2,by-L/2],[bx+Wd/2,by+L/2],[bx-Wd/2,by+L/2]],{lbl:"caseta del parqueo"})); } } }
   // overhead bridge cranes inside the halls (on the crane beams)
   bridgeCrane(68.6,92.1,282,11*.62+.45,g); bridgeCrane(92.1,115.4,255,11*.62+.45,g);
   // forklifts at the spots marked in the plan
