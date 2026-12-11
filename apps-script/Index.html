@@ -535,8 +535,16 @@ function oficinasYAlmacen(d){ const g=new THREE.Group();
     g.add(prism([[17.39,320.8],[31.8,320.8],[31.8,324],[33.5,324],[33.5,331],[16.46,331]],.04,GR));
     const sd=box(2.2,.06,1.2,CLv); sd.position.copy(W(30.7,324.6,.03)); g.add(sd);
     const TR=new THREE.MeshStandardMaterial({color:0x7a6a55,roughness:.9}), LF=new THREE.MeshStandardMaterial({color:0x3f7f35,roughness:.85,side:THREE.DoubleSide});
-    for(const [x,y,hh] of [[32.6,325.3,3.2],[26.0,329.6,4.2],[25.2,325.2,2.6],[19.6,323.4,3.6],[18.6,329.2,4.4],[22.6,327.6,3.0]]){ const t=new THREE.Mesh(new THREE.CylinderGeometry(.12,.18,hh,8),TR); t.position.copy(W(x,y,hh/2)); g.add(t);
+    for(const [x,y,hh] of [[32.6,325.3,3.2],[26.0,329.6,4.2],[25.2,325.2,2.6],[22.6,327.6,3.0]]){ /* sin árboles junto a la cerca (Luis) */ const t=new THREE.Mesh(new THREE.CylinderGeometry(.12,.18,hh,8),TR); t.position.copy(W(x,y,hh/2)); g.add(t);
       for(let k=0;k<8;k++){ const f=new THREE.Mesh(new THREE.PlaneGeometry(1.7,.45),LF); const a=k*Math.PI/4; f.position.copy(W(x+Math.cos(a)*.8,y+Math.sin(a)*.8,hh-.15)); f.rotation.order="YXZ"; f.rotation.y=-a; f.rotation.z=-.45; g.add(f); } }
+    // cerca de malla ciclón con tubos galvanizados en el borde oeste de la zona verde (Luis, foto de referencia)
+    { const a=[17.39,320.8], b=[16.46,331], L=Math.hypot(b[0]-a[0],b[1]-a[1]), ang=Math.atan2(b[1]-a[1],b[0]-a[0]), Hc=2.0;
+      const GV=new THREE.MeshStandardMaterial({color:0xb9c0c4,metalness:.7,roughness:.35});
+      const lt=linkTex(); lt.repeat.set(L/.5,Hc/.5); const LM=new THREE.MeshStandardMaterial({map:lt,transparent:true,alphaTest:.3,side:THREE.DoubleSide,roughness:.5,metalness:.5});
+      const mp=new THREE.Mesh(new THREE.PlaneGeometry(L,Hc),LM); mp.position.copy(W((a[0]+b[0])/2,(a[1]+b[1])/2,Hc/2+.03)); mp.rotation.y=ang; g.add(mp);
+      const n=Math.ceil(L/2.5); for(let k=0;k<=n;k++){ const t=k/n, x=a[0]+(b[0]-a[0])*t, y=a[1]+(b[1]-a[1])*t, r=(k===0||k===n)?.05:.035;
+        const po=new THREE.Mesh(new THREE.CylinderGeometry(r,r,Hc+.1,10),GV); po.position.copy(W(x,y,(Hc+.1)/2)); g.add(po); }
+      for(const z of [Hc,.12]){ const tr=new THREE.Mesh(new THREE.CylinderGeometry(.025,.025,L,8),GV); tr.position.copy(W((a[0]+b[0])/2,(a[1]+b[1])/2,z)); tr.rotation.order="YXZ"; tr.rotation.y=ang; tr.rotation.z=Math.PI/2; g.add(tr); } }
     const CO=new THREE.MeshStandardMaterial({color:0xb8b6ae,roughness:.9});
     for(const [mx,my] of [[29.0,327.8],[21.2,325.6]]){ const tb=new THREE.Mesh(new THREE.CylinderGeometry(.6,.6,.08,20),CO); tb.position.copy(W(mx,my,.75)); g.add(tb); const tp=new THREE.Mesh(new THREE.CylinderGeometry(.15,.2,.72,10),CO); tp.position.copy(W(mx,my,.36)); g.add(tp);
     for(const dy of [-1.0,1.0]){ const bn=box(1.4,.08,.35,CO); bn.position.copy(W(mx,my+dy,.45)); g.add(bn); for(const dx of [-.5,.5]){ const lg=box(.12,.41,.25,CO); lg.position.copy(W(mx+dx,my+dy,.2)); g.add(lg); } } }
