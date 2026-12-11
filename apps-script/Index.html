@@ -810,7 +810,7 @@ function rampaH(y){ const sm=t=>{t=Math.min(1,Math.max(0,t)); return t*t*(3-2*t)
   return 1.5+.5*sm((y-Y_BOMBAS)/(Y_PARQ-Y_BOMBAS)); }
 // Tramo sur de la rampa (Luis, 11 dic, foto + plano): frente al cuarto de bombas da la vuelta por el arco del plano
 // (centro 162.2,313.9, radio 8: de la esquina del cuarto a 162.2,305.9) y baja hacia el oeste, al sur del riel, hasta el piso en x 150.
-// Por el borde de adentro: muro de contención y barreras New Jersey amarillas encima.
+// Por el borde de adentro: muro de contención; barreras New Jersey solo en el tramo recto (en la vuelta no hay).
 function rampaVuelta(tex,xF){ const C=RAMPA_C, h0=rampaH(C[1]), xEnd=150, NA=24, NW=14, rows=[];
   const sm=t=>{t=Math.min(1,Math.max(0,t)); return t*t*(3-2*t);};
   for(let i=0;i<=NA;i++){ const a=-Math.PI/2*i/NA, ro=(xF-C[0])+(13.3-(xF-C[0]))*i/NA; rows.push([[C[0]+8*Math.cos(a),C[1]+8*Math.sin(a)],[C[0]+ro*Math.cos(a),C[1]+ro*Math.sin(a)]]); }
@@ -830,7 +830,8 @@ function rampaVuelta(tex,xF){ const C=RAMPA_C, h0=rampaH(C[1]), xEnd=150, NA=24,
   const inner=rows.map((r,i)=>{ const dx=r[1][0]-r[0][0], dy=r[1][1]-r[0][1], L=Math.hypot(dx,dy); return [r[0][0]+dx/L*.4,r[0][1]+dy/L*.4,hAt(i)]; });
   const SI=[0]; for(let i=1;i<inner.length;i++) SI.push(SI[i-1]+Math.hypot(inner[i][0]-inner[i-1][0],inner[i][1]-inner[i-1][1]));
   const at=s=>{ let i=1; while(i<inner.length-1&&SI[i]<s) i++; const t=(s-SI[i-1])/(SI[i]-SI[i-1]||1), a=inner[i-1], b=inner[i]; return [a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,a[2]+(b[2]-a[2])*t]; };
-  const n=Math.floor(SI[SI.length-1]/2); for(let k=0;k<n;k++){ const p=at((k+.5)*2), q=at((k+.5)*2+.05), ang=Math.atan2(q[1]-p[1],q[0]-p[0])*180/Math.PI; const b=barrier(p[0],p[1],0,1.95); b.rotation.y=(90+ang)*Math.PI/180; /* barrier() solo sirve para filas rectas en los ejes */ b.position.y=p[2]; scene.add(b); }
+  // en la vuelta no hay barreras, solo la rampa (Luis, 11 dic): van únicamente en el tramo recto hacia el oeste
+  const s0=SI[NA], n=Math.floor((SI[SI.length-1]-s0)/2); for(let k=0;k<n;k++){ const p=at(s0+(k+.5)*2), q=at(s0+(k+.5)*2+.05), ang=Math.atan2(q[1]-p[1],q[0]-p[0])*180/Math.PI; const b=barrier(p[0],p[1],0,1.95); b.rotation.y=(90+ang)*Math.PI/180; /* barrier() solo sirve para filas rectas en los ejes */ b.position.y=p[2]; scene.add(b); }
   for(let i=0;i<rows.length-1;i++) OBST_EXTRA.push([rows[i][0],rows[i][1],rows[i+1][1],rows[i+1][0]]); }
 // la rampa y su relleno no usan su caja como obstáculo (taparía medio patio): se ponen polígonos a la medida
 const OBST_EXTRA=[];
