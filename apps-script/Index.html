@@ -487,11 +487,19 @@ function corrugatedTex(base="#f3f4f3",line="rgba(120,128,132,.35)",n=24){ const 
 const SHEET_TEX=corrugatedTex();
 function sheetMat(w,h){ const t=SHEET_TEX.clone(); t.needsUpdate=true; t.repeat.set(w/6,1); return new THREE.MeshStandardMaterial({map:t,roughness:.8}); }
 function rail(a,b,group){ const L=Math.hypot(b[0]-a[0],b[1]-a[1]); const m=new THREE.Mesh(new THREE.BoxGeometry(L,.18,.35),DARK); m.position.copy(W((a[0]+b[0])/2,(a[1]+b[1])/2,.09)); m.rotation.y=Math.atan2(b[1]-a[1],b[0]-a[0]); m.receiveShadow=true; group.add(m); }
+// riel de la Kunz: canal a ras de piso de 80 cm con platinas de acero a los lados y el riel en el centro (Luis, 11 dic, fotos)
+function railKunz(a,b,group){ const L=Math.hypot(b[0]-a[0],b[1]-a[1]), ang=Math.atan2(b[1]-a[1],b[0]-a[0]), c=W((a[0]+b[0])/2,(a[1]+b[1])/2,0);
+  const canal=new THREE.Mesh(new THREE.BoxGeometry(L,.012,.80),new THREE.MeshStandardMaterial({color:0x8d9295,roughness:.6,metalness:.2}));
+  canal.position.copy(c); canal.position.y=.006; canal.rotation.y=ang; canal.receiveShadow=true; canal.userData.obst=true; group.add(canal);
+  for(const dz of [-.4,.4]){ const borde=new THREE.Mesh(new THREE.BoxGeometry(L,.014,.02),DARK); borde.position.copy(c); borde.position.y=.007; borde.rotation.y=ang; borde.translateZ(dz); group.add(borde); }
+  const riel=new THREE.Mesh(new THREE.BoxGeometry(L,.03,.07),DARK); riel.position.copy(c); riel.position.y=.015; riel.rotation.y=ang; group.add(riel); }
 // White yard gantry: bridge spans across the two rails (plan y), travels along x. One leg braced with a diagonal strut, cantilevers both sides, railing on top, yellow spreader beam.
 function gantryY(x,y0,y1,h=10.5,group,over=4.5){ const g=new THREE.Group(); const span=y1-y0, cy=(y0+y1)/2, len=span+2*over;
   for(const yy of [y0,y1]){ // leg: tapered box column + bogie
     const leg=withEdges(new THREE.Mesh(new THREE.CylinderGeometry(.55,.85,h,4,1),WHITE)); leg.rotation.y=Math.PI/4; leg.position.copy(W(x,yy,h/2+.8)); g.add(leg);
-    const bog=withEdges(new THREE.Mesh(new THREE.BoxGeometry(5,.8,1),WHITE)); bog.position.copy(W(x,yy,.4)); g.add(bog);
+    // carro: abajo 80 cm (cabe en el canal del riel), arriba 1.10 m que pasa por encima de la baranda de 30 cm (Luis, 11 dic)
+    const bog=withEdges(new THREE.Mesh(new THREE.BoxGeometry(5,.4,.8),WHITE)); bog.position.copy(W(x,yy,.2)); g.add(bog);
+    const bog2=withEdges(new THREE.Mesh(new THREE.BoxGeometry(5,.4,1.1),WHITE)); bog2.position.copy(W(x,yy,.6)); g.add(bog2);
     for(const dx of [-2,2]){ const wh=cyl(.35,.35,.3,DARK,14); wh.rotation.x=Math.PI/2; wh.position.copy(W(x+dx,yy,.35)); g.add(wh); }
     const lad=box(.45,h-1,.06,DARK); lad.position.copy(W(x+.7,yy,(h-1)/2+1)); g.add(lad); }
   // (diagonal strut removed: Luis says it does not exist, 26 nov)
@@ -543,15 +551,17 @@ function siteExtras(){ const g=new THREE.Group(); g.name="extras";
   // zebra crossings on the internal road
   zebra(46,300,0,10,4,g); zebra(46,240,0,10,4,g); zebra(60,312,90,6,4,g);
   // crane rails taken from the plan (layer "Riel")
-  const R=[ [[55,310],[157,310]],[[55,340],[157,340]], // Patio 1 yard gantry
+  railKunz([55,310],[157,310],g); railKunz([55,340],[157,340],g); // Patio 1 yard gantry (Kunz)
+  const R=[
     [[48.5,227],[48.5,301]],[[68.6,227],[68.6,307]],[[92.1,227],[92.1,307]],[[115.4,227],[115.4,307]], // halls 1 & 2
     [[53,226.6],[150,226.6]],[[53,209.4],[150,209.4]], [[150.6,88],[150.6,226]],[[169.6,88],[169.6,232]], // Tubos y Prefa, Losa Lex
     [[55,160],[150,160]],[[55,142.3],[150,142.3]],[[55,140.5],[150,140.5]],[[55,116],[150,116]],[[64,106.3],[150,106.3]],[[63,88],[150,88]],[[85,86.2],[170,86.2]],[[85,63.5],[170,63.5]] ];
   for(const [a,b] of R) rail(a,b,g);
-  // baranda baja amarilla al lado norte del riel norte de la Kunz (y 340), entre el riel y el pasillo: tubo a 30 cm de alto
-  // sobre postes, y en cada poste una platina pegada al piso de 45 cm, perpendicular (Luis, 11 dic, fotos)
-  { const x0=55, x1=157, yb=340.95, H=.30, tubo=.10, paso=2.5;
-    const viga=box(x1-x0,tubo,.15,YEL); viga.position.copy(W((x0+x1)/2,yb,H-tubo/2)); viga.castShadow=true; g.add(viga);
+  // baranda baja amarilla al lado norte del riel norte de la Kunz (y 340), entre el riel y el pasillo: tubo de 20 cm de ancho a 30 cm
+  // de alto sobre postes, y en cada poste una platina pegada al piso de 45 cm, perpendicular (Luis, 11 dic, fotos).
+  // Kunz 1.10 m de ancho + baranda 0.20 - 0.10 = 1.20 m del borde sur de la Kunz al borde norte de la baranda → baranda y 340.45-340.65
+  { const x0=55, x1=157, yb=340.55, H=.30, tubo=.10, paso=2.5;
+    const viga=box(x1-x0,tubo,.20,YEL); viga.position.copy(W((x0+x1)/2,yb,H-tubo/2)); viga.castShadow=true; g.add(viga);
     const ACERO=new THREE.MeshStandardMaterial({color:0x5b4a3c,roughness:.85});
     const n=Math.round((x1-x0)/paso); for(let i=0;i<=n;i++){ const x=x0+(x1-x0)*i/n;
       const p=box(.08,H-tubo,.08,YEL); p.position.copy(W(x,yb,(H-tubo)/2)); g.add(p);
@@ -981,7 +991,7 @@ function buildObstacles(){ OBST=[]; const skip=new Set([elGroup,ghostG,footLine,
   const walk=o=>{ if(skip.has(o)) return;
     if(o.isMesh&&o.geometry){ const g=o.geometry; if(!g.boundingBox) g.computeBoundingBox(); const b=g.boundingBox; const pts=[]; let y0=1e9,y1=-1e9;
       for(let i=0;i<8;i++){ v.set(i&1?b.max.x:b.min.x,i&2?b.max.y:b.min.y,i&4?b.max.z:b.min.z).applyMatrix4(o.matrixWorld); pts.push([v.x,-v.z]); y0=Math.min(y0,v.y); y1=Math.max(y1,v.y); }
-      if(y1>.08&&y1-y0>.03){ const hull=convexHull(pts), bb=bboxOf(hull); if(hull.length>=3&&(bb[2]-bb[0])*(bb[3]-bb[1])<20000) OBST.push({hull,bb,y0}); } }
+      if(o.userData.obst||(y1>.08&&y1-y0>.03)){ const hull=convexHull(pts), bb=bboxOf(hull); if(hull.length>=3&&(bb[2]-bb[0])*(bb[3]-bb[1])<20000) OBST.push({hull,bb,y0}); } }
     for(const c of o.children) walk(c); };
   walk(scene); }
 // ¿choca la huella fp (alto H) con otro elemento o con algo del plano?
