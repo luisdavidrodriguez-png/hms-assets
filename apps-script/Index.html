@@ -652,6 +652,15 @@ function oficinasYAlmacen(d){ const g=new THREE.Group();
     const LIN=new THREE.MeshBasicMaterial({color:0xe9b80f}); for(const dy of [-.95,.95]){ const l=new THREE.Mesh(new THREE.BoxGeometry(1.3,.01,.1),LIN); l.position.copy(W(XF+2.85,Y_ENT+dy,.045)); g.add(l); } }
   barrierRow([XF+3.8,276],[XF+3.8,Y_ENT-.95],g); barrierRow([XF+3.8,Y_ENT+.95],[XF+3.8,316.6],g);
   puertitas(g,XF+3.8,Y_ENT-.9,Y_ENT+.9);
+  // el paso peatonal sigue al sur del almacén: dobla al este por detrás de la fila de New Jersey y baja pegado a la orilla de la calle
+  // hasta el edificio administrativo, con New Jersey del lado de la calle (Luis, 11 dic, líneas sobre el plano)
+  { const stripe=(x,y,ang,w)=>{ const z=new THREE.Mesh(new THREE.PlaneGeometry(w,.2),ZM); z.rotation.x=-Math.PI/2; z.rotation.z=ang; z.position.copy(W(x,y,.015)); z.receiveShadow=true; g.add(z); };
+    for(let y=274.5;y<276.2;y+=.4) stripe(XF+2.85,y,0,1.1);                                  // esquina sur del paso del almacén
+    for(let x=XF+3.5;x<38.0;x+=.4) stripe(x,274.95,Math.PI/2,1.1);                          // tramo al este
+    const A=[38.35,274.6], B=[39.15,260.9], L=Math.hypot(B[0]-A[0],B[1]-A[1]), ux=(B[0]-A[0])/L, uy=(B[1]-A[1])/L, an=Math.atan2(uy,ux)+Math.PI/2;
+    for(let t=0;t<=L;t+=.4) stripe(A[0]+ux*t,A[1]+uy*t,an,1.15);                             // tramo al sur, hasta el administrativo
+    barrierRow([XF+3.8,275.85],[39.0,275.85],g,1.4);                                       // tapa al norte del tramo al este
+    barrierRow([39.3,276.15],[40.15,260.9],g); }                                               // del lado de la calle
   // sin corral en la entrada: la barrera atravesada y la baranda no van (Luis, v94)
   // segunda fila de New Jersey del lado de la calle, al norte de la entrada
   barrierRow([XF+6.6,Y_ENT+1.4],[XF+6.6,Y_ENT+9.4],g);
@@ -727,7 +736,7 @@ function jerseyGeo(){ const s=new THREE.Shape([new THREE.Vector2(-.3,0),new THRE
 const JERSEY=jerseyGeo();
 function barrier(x,y,rotDeg,len=2){ const m=withEdges(new THREE.Mesh(JERSEY,YEL),30); m.scale.set(1,1,len*.96); m.position.copy(W(x,y)); m.rotation.y=(90-rotDeg)*Math.PI/180; return m; }
 function barrierRow(a,b,group,len=2){ const L=Math.hypot(b[0]-a[0],b[1]-a[1]); const n=Math.floor(L/len); const ang=Math.atan2(b[1]-a[1],b[0]-a[0])*180/Math.PI;
-  for(let i=0;i<n;i++){ const t=(i+.5)/n; group.add(barrier(a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,ang,L/n)); } }
+  for(let i=0;i<n;i++){ const t=(i+.5)/n; group.add(barrier(a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,-ang,L/n)); } } // -ang: así queda bien también en diagonal
 function railing(a,b,group,h=1.1){ const L=Math.hypot(b[0]-a[0],b[1]-a[1]); const n=Math.max(1,Math.round(L/2));
   for(let i=0;i<=n;i++){ const t=i/n; const p=W(a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,h/2); const post=new THREE.Mesh(new THREE.BoxGeometry(.06,h,.06),YEL); post.position.copy(p); group.add(post); }
   for(const z of [h,h*.5]){ const r=new THREE.Mesh(new THREE.BoxGeometry(L,.05,.05),YEL); r.position.copy(W((a[0]+b[0])/2,(a[1]+b[1])/2,z)); r.rotation.y=Math.atan2(b[1]-a[1],b[0]-a[0]); group.add(r); } }
