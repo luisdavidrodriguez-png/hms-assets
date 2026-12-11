@@ -956,7 +956,7 @@ function siteExtras(){ const g=new THREE.Group(); g.name="extras";
     for(const [M,sg] of [[M1,1],[M2,-1]]){ const post=box(.35,1.1,.35,PM); post.position.copy(W(M[0],M[1],.55)); post.rotation.y=Math.atan2(dy,dx); g.add(post);
       const A=[M[0]+sg*dx*.18,M[1]+sg*dy*.18], B=[A[0]+sg*dx*La,A[1]+sg*dy*La], n=5;
       for(let i=0;i<n;i++){ const t=(i+.5)/n; const s=box(La/n,.08,.08,i%2?WHITE:RSTRIPE); s.position.copy(W(A[0]+(B[0]-A[0])*t,A[1]+(B[1]-A[1])*t,1.0)); s.rotation.y=Math.atan2(dy,dx); g.add(s); } }
-    g.add(barrier(45.2,344.6,95,2)); g.add(barrier(38.9,348.0,-96.83,1.6)); /* paralela a la acera de las oficinas, en línea con la máquina de la aguja (Luis) */
+    g.add(barrier(45.1,344.88,-96.83,2)); /* derecha, en línea con la máquina este de la aguja, paralela a la acera (Luis) */ g.add(barrier(38.9,348.0,-96.83,1.6)); /* paralela a la acera de las oficinas, en línea con la máquina de la aguja (Luis) */
     const sp=box(.07,2.3,.07,STEEL); sp.position.copy(W(45.6,343.2,1.15)); g.add(sp);
     const oc=new THREE.Mesh(new THREE.CylinderGeometry(.38,.38,.03,8),new THREE.MeshStandardMaterial({color:0xc8251c,roughness:.6})); oc.rotation.x=Math.PI/2; oc.rotation.y=Math.PI/8; oc.position.copy(W(45.6,343.25,2.1)); g.add(oc);
     /* paso peatonal frente a las agujas (41.6,342.6) quitado: no existe (Luis, 11 dic) */ zebra(30.5,357.2,98,7,3,g); zebra(44.2,353.2,98,5,3,g);
