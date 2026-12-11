@@ -579,7 +579,7 @@ function siteExtras(){ const g=new THREE.Group(); g.name="extras";
   // peatonal (rayas blancas) en la punta oeste.
   { const xE=68.71, xW=xE-14.34, yS0=306.28, ancho=1.34, yA=yS0+.60, yB=yA+ancho;
     barrierRow([xW,yS0+.30],[xE,yS0+.30],g); barrierRow([xW+3*(xE-xW)/7,yB+.30],[xE,yB+.30],g); // en los primeros ~6 m al oeste solo baranda, sin New Jersey (Luis, 11 dic)
-    railing([xW,yB-.12],[xE,yB-.12],g,1.0);
+    { const xM=xW+3*(xE-xW)/7; railing([xW,yB+.30],[xM,yB+.30],g,1.0); railing([xM,yB-.12],[xE,yB-.12],g,1.0); } // donde no hay New Jersey, la baranda va en la línea de las barreras (Luis, 11 dic)
     const LIN=new THREE.MeshBasicMaterial({color:0xe9b80f}); for(const y of [yA+.08,yB-.25]){ const l=new THREE.Mesh(new THREE.BoxGeometry(xE-xW-3.2,.01,.1),LIN); l.position.copy(W(xW+3.2+(xE-xW-3.2)/2,y,.006)); g.add(l); }
     const ZM=new THREE.MeshStandardMaterial({color:0xf4f4f2,roughness:1}); for(let x=xW+.2;x<xW+3.0;x+=.4){ const z=new THREE.Mesh(new THREE.PlaneGeometry(.2,ancho-.2),ZM); z.rotation.x=-Math.PI/2; z.position.copy(W(x,(yA+yB)/2,.03)); z.receiveShadow=true; g.add(z); }
     const P=[[xW,yS0],[xE,yS0],[xE,yB+.6],[xW,yB+.6]]; P.lbl="queda en el pasillo peatonal"; OBST_EXTRA.push(P); } /* barrier row at y226 removed (Luis, 27 nov) */
