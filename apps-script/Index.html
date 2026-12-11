@@ -579,7 +579,11 @@ function siteExtras(){ const g=new THREE.Group(); g.name="extras";
     const ACERO=new THREE.MeshStandardMaterial({color:0x5b4a3c,roughness:.85});
     const n=Math.round((x1-x0)/paso); for(let i=0;i<=n;i++){ const x=x0+(x1-x0)*i/n;
       const p=box(.08,H-tubo,.08,YEL); p.position.copy(W(x,yb,(H-tubo)/2)); g.add(p);
-      const pl=new THREE.Mesh(new THREE.BoxGeometry(.06,.012,.45),ACERO); pl.position.copy(W(x,yb+.175,.006)); /* de yb-0.05 a yb+0.40: poste en la punta, platina hacia el pasillo */ pl.receiveShadow=true; g.add(pl); } }
+      const pl=new THREE.Mesh(new THREE.BoxGeometry(.06,.012,.45),ACERO); pl.position.copy(W(x,yb+.175,.006)); /* de yb-0.05 a yb+0.40: poste en la punta, platina hacia el pasillo */ pl.receiveShadow=true;
+      pl.userData.snap="platina de la Kunz"; g.add(pl); }
+    // franja libre: ninguna pieza a menos de 25 cm de las platinas (Luis, 11 dic). Invisible; solo cuenta para los choques.
+    const libre=.25, yS=yb-.10, yN=yb+.40+libre; const z=new THREE.Mesh(new THREE.BoxGeometry(x1-x0+.5,.05,yN-yS)); z.visible=false; z.position.copy(W((x0+x1)/2,(yS+yN)/2,.025));
+    z.userData={obst:true,nosnap:true,lbl:"queda a menos de 25 cm de las platinas de la Kunz"}; g.add(z); }
   // white yard gantry on the Patio 1 rails, south leg next to the halls (position along the rails is approximate)
   gantryY(66,310,340,10.5,g);
   // gantries of Patio 4 and Patio 6: girders where the plan draws them (x 99.6 y134.8-167.8; x 94.8 y80.8-113.9), legs on the rails (Luis, 26 nov)
@@ -989,7 +993,7 @@ function updGhost(p){ if(p) ghostG.userData.p=p; const q=ghostG.userData.p; if(!
      :st.proj&&proj&&st.proj!==proj?{s:"bad",msg:`Esa pila es del proyecto ${st.proj}. No se mezclan proyectos en una pila.`}
      :{s:"stack",msg:`Tocá para apilar encima: quedaría una pila de ${n2}.`,stack:st}; }
   else { const hit=collide(footprint(x,y,d.l,d.w,rot),d.h*(d.n||1),moveId);
-    r=hit?{s:"bad",msg:hit.e?`No cabe: choca con ${hit.e.name}${hit.e.proj?" de "+hit.e.proj:""}.`:"No cabe: choca con algo del plano (pared, columna, riel o edificio)."}
+    r=hit?{s:"bad",msg:hit.e?`No cabe: choca con ${hit.e.name}${hit.e.proj?" de "+hit.e.proj:""}.`:(hit.o&&hit.o.lbl?"No cabe: "+hit.o.lbl+".":"No cabe: choca con algo del plano (pared, columna, riel o edificio).")}
      :{s:"ok",msg:moveId?"Libre. Tocá para dejarla aquí.":"Libre. Tocá para colocar."}; }
   ghostG.position.copy(W(x,y,base)); ghostG.rotation.y=rot*Math.PI/180; ghostG.visible=true;
   ghostG.traverse(o=>{ if(o.isMesh) o.material=GHOST[r.s]; });
@@ -1010,12 +1014,13 @@ function convexHull(P){ P=P.slice().sort((a,b)=>a[0]-b[0]||a[1]-b[1]); const cr=
   for(const p of P.reverse()){ while(up.length>=2&&cr(up[up.length-2],up[up.length-1],p)<=0) up.pop(); up.push(p); }
   lo.pop(); up.pop(); return lo.concat(up); }
 // obstáculos del plano: la caja de cada pieza 3D fija (columnas, paredes, rieles, patas de grúa, edificios...) proyectada al piso
-let OBST=[];
-function buildObstacles(){ OBST=[]; const skip=new Set([elGroup,ghostG,footLine,medGroup,textGroup,draftLine,hover,snapLine]), v=new THREE.Vector3(); scene.updateMatrixWorld(true);
+let OBST=[], SNAPS=[];
+function buildObstacles(){ OBST=[]; SNAPS=[]; const skip=new Set([elGroup,ghostG,footLine,medGroup,textGroup,draftLine,hover,snapLine]), v=new THREE.Vector3(); scene.updateMatrixWorld(true);
   const walk=o=>{ if(skip.has(o)) return;
     if(o.isMesh&&o.geometry){ const g=o.geometry; if(!g.boundingBox) g.computeBoundingBox(); const b=g.boundingBox; const pts=[]; let y0=1e9,y1=-1e9;
       for(let i=0;i<8;i++){ v.set(i&1?b.max.x:b.min.x,i&2?b.max.y:b.min.y,i&4?b.max.z:b.min.z).applyMatrix4(o.matrixWorld); pts.push([v.x,-v.z]); y0=Math.min(y0,v.y); y1=Math.max(y1,v.y); }
-      if(o.userData.obst||(y1>.08&&y1-y0>.03)){ const hull=convexHull(pts), bb=bboxOf(hull); if(hull.length>=3&&(bb[2]-bb[0])*(bb[3]-bb[1])<20000) OBST.push({hull,bb,y0}); } }
+      if(o.userData.snap){ const hull=convexHull(pts); SNAPS.push({hull,bb:bboxOf(hull),lbl:o.userData.snap}); } // a ras de piso: no estorba, pero se puede medir
+      else if(o.userData.obst||(y1>.08&&y1-y0>.03)){ const hull=convexHull(pts), bb=bboxOf(hull); if(hull.length>=3&&(bb[2]-bb[0])*(bb[3]-bb[1])<20000) OBST.push({hull,bb,y0,lbl:o.userData.lbl,nosnap:o.userData.nosnap}); } }
     for(const c of o.children) walk(c); };
   walk(scene); }
 // ---------- imán para medir ----------
@@ -1027,7 +1032,7 @@ function indexPlan(d){ let n=0; for(const g of d.groups) n+=g.s.length; SEGS=new
 function nearSegs(x,y,r){ const out=[], seen=new Set(), B=[x-r,y-r,x+r,y+r];
   for(let i=Math.floor(B[0]/SC);i<=Math.floor(B[2]/SC);i++) for(let j=Math.floor(B[1]/SC);j<=Math.floor(B[3]/SC);j++){ const a=SGRID.get(gk(i,j)); if(a) for(const k of a) if(!seen.has(k)){ seen.add(k); out.push([SEGS[k],SEGS[k+1],SEGS[k+2],SEGS[k+3],"línea del plano"]); } }
   for(const e of elems){ const F=footprint(e.x,e.y,e.l,e.w,e.rot||0); if(!bbHit(B,bboxOf(F))) continue; for(let i=0;i<4;i++){ const a=F[i],b=F[(i+1)%4]; out.push([a[0],a[1],b[0],b[1],e.name]); } }
-  for(const o of OBST){ if(!bbHit(B,o.bb)) continue; const H=o.hull; for(let i=0;i<H.length;i++){ const a=H[i],b=H[(i+1)%H.length]; out.push([a[0],a[1],b[0],b[1],"objeto del plano"]); } }
+  for(const o of OBST.concat(SNAPS)){ if(o.nosnap||!bbHit(B,o.bb)) continue; const H=o.hull; for(let i=0;i<H.length;i++){ const a=H[i],b=H[(i+1)%H.length]; out.push([a[0],a[1],b[0],b[1],o.lbl||"objeto del plano"]); } }
   return out; }
 // metros por pixel alrededor de un punto del piso (para que el imán tenga el mismo tamaño en pantalla con cualquier zoom)
 function mppAt(x,y){ const r=renderer.domElement.getBoundingClientRect(), a=W(x,y,0).project(camera), b=W(x+1,y,0).project(camera), c=W(x,y+1,0).project(camera);
@@ -1147,7 +1152,7 @@ $("#s-qp").onclick=()=>{ if(needUser()) return; const e=selEl(); if(!e) return; 
   const hit=collide(footprint(e.x,e.y,e.l,e.w,e.rot||0),e.h*n,e.id); if(hit&&hit.o) return bad("Más alta ya choca con algo de arriba (techo o grúa)."); e.n=n; saveSel(); toast(`Pila de ${n}`); };
 $("#s-qm").onclick=()=>{ if(needUser()) return; const e=selEl(); if(!e||(e.n||1)<=1) return; e.n=(e.n||1)-1; saveSel(); };
 $("#s-rot").onclick=()=>{ if(needUser()) return; const e=selEl(); if(!e) return; const r=((e.rot||0)+90)%360; const hit=collide(footprint(e.x,e.y,e.l,e.w,r),e.h*(e.n||1),e.id);
-  if(hit) return bad(hit.e?`Girada choca con ${hit.e.name}.`:"Girada choca con algo del plano."); e.rot=r; saveSel(); };
+  if(hit) return bad(hit.e?`Girada choca con ${hit.e.name}.`:(hit.o&&hit.o.lbl?"Girada "+hit.o.lbl+".":"Girada choca con algo del plano.")); e.rot=r; saveSel(); };
 $("#s-move").onclick=()=>{ if(needUser()) return; const e=selEl(); if(!e) return; moveId=e.id; moveRot=e.rot||0; buildGhost(); toast("Tocá el nuevo lugar. R la gira, Esc cancela."); };
 $("#s-dup").onclick=()=>{ if(needUser()) return; const e=selEl(); if(!e) return; const c=catByName(e.name); setTool("el"); if(c) pickCat(c.id);
   $("#el-l").value=e.l; $("#el-w").value=e.w; $("#el-h").value=e.h; if(e.proj){ $("#el-proj").value=e.proj; store.set("hms_proj",e.proj); }
