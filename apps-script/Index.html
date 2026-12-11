@@ -523,7 +523,24 @@ function gableRoofOn(O,cx,H,rise,run){ const clip=(P,keep)=>{ const out=[]; for(
   const t=corrugatedTex("#eef0ef","rgba(120,128,132,.35)",12); const m=withEdges(new THREE.Mesh(geo,new THREE.MeshStandardMaterial({map:t,roughness:.85,side:THREE.DoubleSide})),25); return m; }
 function oficinasYAlmacen(d){ const g=new THREE.Group();
   const A=[[17.39,320.8],[XF,320.8],[XF,274.1],[21.7,273.5]];                       // almacén de repuestos
-  g.add(officeBlock({...d,pts:[[14.7,350.3],[35.7,353.3],[39.4,322.4],[XF,320.8],[17.39,320.8]]}));   // oficinas (norte)
+  // oficinas (norte), con el paso a la zona verde: pasillo de x 29.6 a 31.8 que entra al norte hasta un patio con jardín (Luis, foto)
+  g.add(officeBlock({...d,pts:[[14.7,350.3],[35.7,353.3],[39.4,322.4],[XF,320.8],[31.8,320.8],[31.8,324],[33.5,324],[33.5,331],[24,331],[24,324],[29.6,324],[29.6,320.8],[17.39,320.8]]}));
+  { const CLv=new THREE.MeshStandardMaterial({color:0xc4c6c3,roughness:.95}), GR=new THREE.MeshStandardMaterial({color:0x5f9a3e,roughness:1});
+    // pasillo de concreto con bordillos amarillos y grada con orilla amarilla a la entrada
+    const pw=box(2.2,.15,3.2,CLv); pw.position.copy(W(30.7,322.4,.075)); g.add(pw);
+    for(const x of [29.66,31.74]){ const c=box(.12,.17,3.2,YEL); c.position.copy(W(x,322.4,.085)); g.add(c); }
+    const ed=box(2.2,.16,.1,YEL); ed.position.copy(W(30.7,320.85,.08)); g.add(ed);
+    // patio con zacate, palmas, mesa redonda de concreto con bancas y una sombrilla
+    const gz=box(9.5,.04,7,GR); gz.position.copy(W(28.75,327.5,.02)); g.add(gz);
+    const sd=box(2.2,.06,1.2,CLv); sd.position.copy(W(30.7,324.6,.03)); g.add(sd);
+    const TR=new THREE.MeshStandardMaterial({color:0x7a6a55,roughness:.9}), LF=new THREE.MeshStandardMaterial({color:0x3f7f35,roughness:.85,side:THREE.DoubleSide});
+    for(const [x,y,hh] of [[32.6,325.3,3.2],[26.0,329.6,4.2],[25.2,325.2,2.6]]){ const t=new THREE.Mesh(new THREE.CylinderGeometry(.12,.18,hh,8),TR); t.position.copy(W(x,y,hh/2)); g.add(t);
+      for(let k=0;k<8;k++){ const f=new THREE.Mesh(new THREE.PlaneGeometry(1.7,.45),LF); const a=k*Math.PI/4; f.position.copy(W(x+Math.cos(a)*.8,y+Math.sin(a)*.8,hh-.15)); f.rotation.order="YXZ"; f.rotation.y=-a; f.rotation.z=-.45; g.add(f); } }
+    const CO=new THREE.MeshStandardMaterial({color:0xb8b6ae,roughness:.9});
+    const tb=new THREE.Mesh(new THREE.CylinderGeometry(.6,.6,.08,20),CO); tb.position.copy(W(29.0,327.8,.75)); g.add(tb); const tp=new THREE.Mesh(new THREE.CylinderGeometry(.15,.2,.72,10),CO); tp.position.copy(W(29.0,327.8,.36)); g.add(tp);
+    for(const dy of [-1.0,1.0]){ const bn=box(1.4,.08,.35,CO); bn.position.copy(W(29.0,327.8+dy,.45)); g.add(bn); for(const dx of [-.5,.5]){ const lg=box(.12,.41,.25,CO); lg.position.copy(W(29.0+dx,327.8+dy,.2)); g.add(lg); } }
+    const up=new THREE.Mesh(new THREE.CylinderGeometry(.03,.03,2.3,6),new THREE.MeshStandardMaterial({color:0x9aa0a3})); up.position.copy(W(31.6,329.6,1.15)); g.add(up);
+    const um=new THREE.Mesh(new THREE.ConeGeometry(1.3,.5,10,1,true),new THREE.MeshStandardMaterial({color:0xf3e9c8,roughness:.8,side:THREE.DoubleSide})); um.position.copy(W(31.6,329.6,2.35)); g.add(um); }
   const H=4.2, Y_ENT=Y_RIEL_S-1.67, ym=(274.1+320.8)/2, LA=320.8-274.1;
   const NAVY=new THREE.MeshStandardMaterial({color:0x1d2f72,roughness:.6});
   const bt=corrugatedTex("#24398a","rgba(6,14,50,.55)",24); bt.repeat.set(1/1.2,1/H); const BL=new THREE.MeshStandardMaterial({map:bt,roughness:.55});
@@ -611,8 +628,9 @@ function oficinasYAlmacen(d){ const g=new THREE.Group();
     for(const [sc,w] of [[3.6,1.8],[6.2,1.4]]) put(box(w,1.7,.05,new THREE.MeshStandardMaterial({color:0x1c2328,roughness:.3,metalness:.3})),sc,.04,h+1.15);
     put(box(1.0,2.2,.05,new THREE.MeshStandardMaterial({color:0x3a464e,roughness:.3,metalness:.3})),4.95,.04,h+1.1);
     // jardinera pegada a la pared (bordillo amarillo, piedra roja, matas)
-    put(box(-RS0+RS1,.32,RO0,YEL),(RS0+RS1)/2,RO0/2,.16); put(box(-RS0+RS1-.12,.05,RO0-.12,new THREE.MeshStandardMaterial({color:0x6b3a2c,roughness:1})),(RS0+RS1)/2,RO0/2,.33);
-    for(let s=RS0+.5;s<RS1;s+=.9){ const m=new THREE.Mesh(new THREE.ConeGeometry(.22,.55,7),new THREE.MeshStandardMaterial({color:0x3f8a3a,roughness:.9})); put(m,s,RO0/2,.6); }
+    const PS0=-.5; // la jardinera empieza al este del paso a la zona verde
+    put(box(-PS0+RS1,.32,RO0,YEL),(PS0+RS1)/2,RO0/2,.16); put(box(-PS0+RS1-.12,.05,RO0-.12,new THREE.MeshStandardMaterial({color:0x6b3a2c,roughness:1})),(PS0+RS1)/2,RO0/2,.33);
+    for(let s=PS0+.4;s<RS1;s+=.9){ const m=new THREE.Mesh(new THREE.ConeGeometry(.22,.55,7),new THREE.MeshStandardMaterial({color:0x3f8a3a,roughness:.9})); put(m,s,RO0/2,.6); }
     // rampa: sube hacia el este hasta el nivel del corredor
     { const sh=new THREE.Shape([new THREE.Vector2(0,0),new THREE.Vector2(RS1-RS0,0),new THREE.Vector2(RS1-RS0,h)]);
       const rg=new THREE.ExtrudeGeometry(sh,{depth:RO1-RO0,bevelEnabled:false}); const rm=withEdges(new THREE.Mesh(rg,CL),25);
