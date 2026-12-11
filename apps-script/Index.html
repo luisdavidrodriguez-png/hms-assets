@@ -435,7 +435,7 @@ function nave(d){ const g=new THREE.Group(); const p=d.pts, h=d.alto;
     frameOnPolygon(g,[[x0,y0],[x1,y0],[x1,ry1],[x0,ry1]],h);
     if(sinTecho){ const zc=h*.62, hc=zc+.45; // al frente norte solo las columnas de las esquinas (Luis, 11 dic: las del medio no existen)
       column(x0,y1,hc,g); column(x1,y1,hc,g);
-      beamPP([x0,ry1],[x0,y1],zc,.9,.5,g); beamPP([x1,ry1],[x1,y1],zc,.9,.5,g); beamPP([x0,y1],[x1,y1],zc,.9,.5,g); }
+      beamPP([x0,ry1],[x0,y1],zc,.9,.5,g); beamPP([x1,ry1],[x1,y1],zc,.9,.5,g); } // sin viga atravesada al frente (Luis, 11 dic)
     for(let i=1;i<n;i++){ const t=i/n; if(sinTecho&&i===n-1) continue; // transverse roof beams
       if(alongX){ const x=x0+lx*t; beamPP([x,y0],[x,y1],h-.45,.9,.4,g); } else { const y=y0+ly*t; beamPP([x0,y],[x1,y],h-.45,.9,.4,g); } }
     const ov=1.2; const roofShape=new THREE.Shape([new THREE.Vector2(-span/2-ov,0),new THREE.Vector2(-span/2-ov,.25),new THREE.Vector2(0,rise+.25),new THREE.Vector2(span/2+ov,.25),new THREE.Vector2(span/2+ov,0),new THREE.Vector2(0,rise)]);
