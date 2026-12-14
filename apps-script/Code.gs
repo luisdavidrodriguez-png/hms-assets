@@ -16,6 +16,16 @@
  * Tipos válidos en Catalogo.tipo: viga, viga-p, columna, placa, caja, tubo, barrera, pc, alc, cercha, cercha-r, col-emp, col-mi, col-ml, larguero, panel-v, viga-canoa, viga-nave, viga-ht, viga-tt, viga-ep, molde, obsoleto, chatarra, basura.
  */
 
+// Hoja de Google Sheets donde se guarda todo (carpeta de Drive de HMS).
+// Si el script va pegado a la hoja (Extensiones > Apps Script) usa esa; si es un proyecto aparte, abre esta.
+var ID_HOJA = '1wMPakVHIAeH_AH0LXL_wddHq6NJlTKxKFIkSaNgUEmw';
+
+function libro_() {
+  var ss = null;
+  try { ss = SpreadsheetApp.getActiveSpreadsheet(); } catch (e) {}
+  return ss || SpreadsheetApp.openById(ID_HOJA);
+}
+
 var HOJAS = {
   Elementos: ['id', 'nombre', 'tipo', 'largo_m', 'ancho_m', 'alto_m', 'x_m', 'y_m', 'rot_grados', 'autor', 'actualizado',
     'proyecto', 'cantidad_pila', 'colocado', 'colocado_por'],
@@ -158,7 +168,7 @@ function borrarPatio(id) { return conCandado_(function () { borrarFila_('Patios'
 // ---------------------------------------------------------------- internos
 
 function hoja_(nombre) {
-  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var ss = libro_();
   var sh = ss.getSheetByName(nombre);
   if (!sh) {
     sh = ss.insertSheet(nombre);
