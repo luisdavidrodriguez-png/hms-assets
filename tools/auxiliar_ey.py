@@ -4,9 +4,12 @@ ey_path, nov_path, out = sys.argv[1:4]
 # Muestra del acta EY 12/12/2026 (libro→piso 15, piso→libro 10)
 AUD=[10085125,10085111,10085147,10085144,10085379,10085481,10085362,10085462,10085495,10085445,10085493,10085509,10085355,10085431,10085604,
      10085423,10085218,10085217,10085231,10085247,10087188,10085235,10085249,10085448,10085259]
-ING={10085144:15.705,10085147:9.53}            # Pendientes 10-12-2026
-DES={10085144:(71.294,'Consumo 11-12-26 Arena Río (71,294 kg)'),
-     10085147:(28.839,'Consumo 11-12-26 Piedra 19: se usa 28,839 kg como quedó acordado con EY (el dato del 11-12 era 16,970 kg)')}
+ING={}   # Ingresos: todos estaban cargados en SAP (Erika, 14/12/2026)
+# Descargas = consumos pendientes: Erika (desde el jueves 10-12) + Jason (viernes 11-12 al 12-12)
+DES=[(10085144,15.705,'Consumo pendiente desde el jueves 10-12-2026 (Erika)'),
+     (10085144,71.294,'Consumo viernes 11-12 al 12-12-2026 (Jason): Arena Río 71,294 kg'),
+     (10085147,9.53,'Consumo pendiente desde el jueves 10-12-2026 (Erika)'),
+     (10085147,16.970,'Consumo viernes 11-12 al 12-12-2026 (Jason): Piedra 19 16,970 kg')]
 nov=openpyxl.load_workbook(nov_path)
 ney=openpyxl.load_workbook(ey_path,data_only=True)
 src={r[7]:r for r in ney['Auxiliar'].iter_rows(min_row=3,values_only=True) if r[7]}
@@ -74,8 +77,8 @@ def tabla(nombre_hoja,tname,data,h0=1):
     t.tableStyleInfo=TableStyleInfo(name='TableStyleMedium2',showRowStripes=True)
     w.add_table(t); return hdr
 desc={r[4]:r[5] for r in rows}
-h=tabla('Ingresos pendientes','Ingresos',[[m,desc[m],q,None,'Pendiente 10-12-2026',None] for m,q in ING.items()])
-tabla('Descargas pendientes','Descargas',[[m,desc[m],q,c,None] for m,(q,c) in DES.items()])
+h=tabla('Ingresos pendientes','Ingresos',[[m,desc[m],q,None,'',None] for m,q in ING.items()])
+tabla('Descargas pendientes','Descargas',[[m,desc[m],q,c,None] for m,q,c in DES])
 tabla('No facturación Logistica','Logistica',[],h0=2)
 tabla('Categoria','Categoria',[[r[4],r[5],cat[r[4]],r[4]] for r in rows])
 # ---- RESUMEN (mismo formato que la dinámica de noviembre)
@@ -90,7 +93,7 @@ t=4+len(cats)
 vals=['Total general',f'=SUM(B4:B{t-1})',f'=SUM(C4:C{t-1})',f'=1-E{t}',f'=ABS(C{t}/B{t})']
 for j,v in enumerate(vals,1):
     d=res.cell(row=t,column=j,value=v); clone_style(d,nres.cell(row=11,column=j))
-res['A1']='AUXILIAR TOMA FÍSICA EY 12/12/2026: 10 artículos con ajuste de los 25 auditados'
+res['A1']='AUXILIAR TOMA FÍSICA EY 12/12/2026: 10 artículos con ajuste de los 25 auditados. Arena y piedra 19 corregidas por HMS: todo lo pendiente era consumo (sin ingresos pendientes).'
 res['A1'].font=copy.copy(nres['D3'].font)
 # ---- Muestra EY (los 25) y comparación
 mu=wb.create_sheet('Muestra EY (25)')
@@ -109,7 +112,7 @@ for k,m in enumerate(AUD,1):
         if j in (1,2,3,8): d.number_format='General'
 for col,w in zip('ABCDEFGHI',[5,14,12,42,13,13,13,20,60]): mu.column_dimensions[col].width=w
 cp=wb.create_sheet('Comparación EY')
-hdr=['Material','Descripción','Contado EY','Ingreso / Consumo EY','Ajuste EY','Ajuste este auxiliar','Diferencia','Importe EY','Costo este auxiliar']
+hdr=['Material','Descripción','Contado EY','Ingreso / Consumo EY','Ajuste EY','Ajuste HMS (este auxiliar)','Diferencia','Importe EY','Costo HMS (este auxiliar)']
 for j,v in enumerate(hdr,1):
     d=cp.cell(row=1,column=j,value=v); clone_style(d,ns.cell(row=2,column=j))
 fila={r[4]:i for i,r in enumerate(rows,3)}
