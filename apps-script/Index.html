@@ -296,6 +296,7 @@ ul.list li.grp{font:600 11px var(--sans);text-transform:uppercase;letter-spacing
 <script type="module">
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 
 const $ = s => document.querySelector(s);
 const view = $("#view");
@@ -1370,7 +1371,62 @@ async function loadPlan(){
   const c=W(SIZE[0]/2,SIZE[1]/2); sun.target.position.copy(c); sun.position.set(c.x-140,260,c.z+120);
   $("#loading").remove(); { const s=document.getElementById("sp-load"); if(s) s.textContent="Plano listo"; }
   buildObstacles();
+  mergeStatic();
   viewPatio1();
+}
+// ---------- rendimiento: juntar lo fijo del plano ----------
+// Miles de piezas fijas (columnas, barandas, barreras, bordes...) se juntan en pocas mallas por material y por zona de 64 m,
+// así la tarjeta de video dibuja unas cientos de cosas en vez de ~4.500 por cuadro. Se ve igual; los choques ya se calcularon antes.
+function mergeStatic(){
+  const skip=new Set([elGroup,ghostG,footLine,medGroup,textGroup,draftLine,hover,snapLine,sun,sun.target]);
+  scene.updateMatrixWorld(true);
+  const canon=new Map(), byMat=new Map(), hx=c=>c?c.getHexString():"", tx=t=>t?t.uuid:"";
+  const canonMat=m=>{ if(byMat.has(m)) return byMat.get(m);
+    const k=[m.type,hx(m.color),m.roughness,m.metalness,hx(m.emissive),m.emissiveIntensity,m.opacity,m.transparent,m.alphaTest,m.side,m.vertexColors,m.flatShading,m.depthWrite,m.depthTest,
+      m.polygonOffset,m.polygonOffsetFactor,m.polygonOffsetUnits,m.fog,m.toneMapped,m.wireframe,m.linewidth,tx(m.map),tx(m.alphaMap),tx(m.normalMap),tx(m.roughnessMap),tx(m.emissiveMap),tx(m.aoMap),tx(m.bumpMap),m.visible,m.blending].join("|");
+    let c=canon.get(k); if(!c){ c=m; canon.set(k,m); } byMat.set(m,c); return c; };
+  const shown=o=>{ for(let q=o;q;q=q.parent){ if(!q.visible||skip.has(q)) return false; } return true; };
+  const buckets=new Map(), done=[], CELL=64, ctr=new THREE.Vector3(), N=["position","normal","uv","color"];
+  scene.traverse(o=>{
+    const isM=o.isMesh&&!o.isInstancedMesh&&!o.isSkinnedMesh, isL=o.isLine;
+    if(!(isM||isL)||!shown(o)) return;
+    const m=o.material, g=o.geometry; if(!g||!m||Array.isArray(m)||m.transparent||o.renderOrder||o.onBeforeRender!==THREE.Object3D.prototype.onBeforeRender) return;
+    if(g.morphAttributes&&Object.keys(g.morphAttributes).length) return; if(!g.attributes.position) return;
+    if(g.drawRange.start!==0||(g.drawRange.count!==Infinity&&g.drawRange.count<(g.index?g.index.count:g.attributes.position.count))) return;
+    const names=N.filter(n=>g.attributes[n]); if(isL&&names.length>1&&!m.vertexColors) names.length=1;
+    if(!g.boundingSphere) g.computeBoundingSphere(); ctr.copy(g.boundingSphere.center).applyMatrix4(o.matrixWorld);
+    const kind=isM?"M":(o.isLineSegments?"S":"L");
+    const key=[isM?"M":"L",canonMat(m).uuid,o.castShadow,o.receiveShadow,o.frustumCulled,names.join(","),Math.floor(ctr.x/CELL),Math.floor(ctr.z/CELL)].join("|");
+    let b=buckets.get(key); if(!b) buckets.set(key,b={mat:canonMat(m),isM,cs:o.castShadow,rs:o.receiveShadow,fc:o.frustumCulled,names,list:[]});
+    b.list.push({o,kind}); done.push(o); });
+  let made=0;
+  for(const b of buckets.values()){
+    if(b.list.length<2&&b.list[0].o.material===b.mat){ continue; }
+    const geos=[];
+    for(const {o,kind} of b.list){ const src=o.geometry, g=new THREE.BufferGeometry();
+      for(const n of b.names){ const a=src.attributes[n], arr=new Float32Array(a.count*a.itemSize);
+        for(let i=0;i<a.count;i++) for(let j=0;j<a.itemSize;j++) arr[i*a.itemSize+j]=a.getComponent(i,j);
+        g.setAttribute(n,new THREE.BufferAttribute(arr,a.itemSize,n==="color"?false:a.normalized)); }
+      const cnt=src.attributes.position.count; let idx=src.index?Array.from(src.index.array):null;
+      if(kind==="M"){ if(!idx){ idx=new Array(cnt); for(let i=0;i<cnt;i++) idx[i]=i; }
+        if(o.matrixWorld.determinant()<0) for(let i=0;i+2<idx.length;i+=3){ const t=idx[i+1]; idx[i+1]=idx[i+2]; idx[i+2]=t; } }
+      else if(kind==="S"){ if(!idx){ idx=new Array(cnt); for(let i=0;i<cnt;i++) idx[i]=i; } }
+      else { const seq=idx||Array.from({length:cnt},(_,i)=>i), s2=[]; for(let i=0;i+1<seq.length;i++) s2.push(seq[i],seq[i+1]); if(o.isLineLoop&&seq.length>2) s2.push(seq[seq.length-1],seq[0]); idx=s2; }
+      g.setIndex(idx); g.applyMatrix4(o.matrixWorld); geos.push(g); }
+    const mg=mergeGeometries(geos,false); if(!mg){ continue; }
+    mg.computeBoundingSphere(); mg.computeBoundingBox();
+    const obj=b.isM?new THREE.Mesh(mg,b.mat):new THREE.LineSegments(mg,b.mat);
+    obj.castShadow=b.cs; obj.receiveShadow=b.rs; obj.frustumCulled=b.fc; obj.matrixAutoUpdate=false; obj.userData.noobst=true; obj.userData.merged=true;
+    for(const {o} of b.list){ o.userData.mergedAway=true; }
+    scene.add(obj); made++; }
+  // quitar los originales que quedaron juntados (sus hijos no juntados se pasan al padre, en su mismo lugar)
+  const gone=done.filter(o=>o.userData.mergedAway);
+  for(const o of gone){ for(const c of o.children.slice()){ if(!c.userData.mergedAway){ let a=o.parent; while(a.userData.mergedAway) a=a.parent; a.attach(c); } } }
+  for(const o of gone){ if(o.parent) o.parent.remove(o); }
+  // grupos vacíos fuera
+  const prune=o=>{ for(const c of o.children.slice()) prune(c); if(o!==scene&&!skip.has(o)&&o.type==="Group"&&!o.children.length&&o.parent) o.parent.remove(o); };
+  prune(scene);
+  return {buckets:buckets.size,made,merged:gone.length};
 }
 // ---------- zoom by levels: 10% = whole plant, 100% = close-up ----------
 const DMAX=520, DMIN=12; let zoomPct=10, goalD=null, goalT=null;
@@ -1691,7 +1747,7 @@ $("#s-del").onclick=ev=>{ if(needUser()) return; if(!confirmDel(ev.currentTarget
 $("#s-close").onclick=()=>select(null);
 const elemAt=p=>{ for(let i=elems.length-1;i>=0;i--){ const e=elems[i]; if(inPoly(p.x,p.y,footprint(e.x,e.y,e.l,e.w,e.rot||0))) return e.id; } return null; };
 const pickEl=ev=>{ const r=renderer.domElement.getBoundingClientRect(); ndc.set((ev.clientX-r.left)/r.width*2-1,-(ev.clientY-r.top)/r.height*2+1); ray.setFromCamera(ndc,camera);
-  const hit=ray.intersectObjects(elGroup.children,true).find(h=>h.object.isMesh); let o=hit&&hit.object; while(o&&!o.userData.id) o=o.parent; return o?o.userData.id:null; };
+  const ms=[]; elGroup.traverse(o=>{ if(o.isMesh) ms.push(o); }); const hit=ray.intersectObjects(ms,false)[0]; let o=hit&&hit.object; while(o&&!o.userData.id) o=o.parent; return o?o.userData.id:null; };
 // colocar o apilar donde está el fantasma
 function place(){ const st=ghostState; if(!st) return; if(st.s==="bad") return bad(st.msg);
   if(needUser(place)) return;
@@ -1733,7 +1789,28 @@ fillCatalog(); drawMeasures(); redraw();
 if(SHARED){ syncState("busy","Conectando con la hoja…"); pull().then(()=>syncState("ok","Al día · "+hhmm(Date.now()))).catch(err=>syncState("err","No se pudo leer la hoja: "+(err&&err.message||err)));
   setInterval(poll,POLL_MS); addEventListener("focus",poll); }
 loadPlan().catch(err=>{ $("#loading").textContent="No se pudo cargar el plano: "+err.message; const s=document.getElementById("sp-load"); if(s){ s.textContent="No se pudo cargar el plano: "+err.message; s.className="err"; } });
-(function loop(){ requestAnimationFrame(loop); if(document.getElementById("splash")&&!document.getElementById("splash").classList.contains("out")) return; zoomTick(); controls.update(); if(tool==="med") medTick(); renderer.render(scene,camera); })();
+// ---------- dibujar solo cuando hace falta ----------
+// Antes se redibujaba todo 60 veces por segundo aunque nada se moviera (y la sombra también). Ahora se dibuja cuando
+// se mueve la cámara o cambia algo, y la sombra solo se recalcula cuando cambian las piezas.
+renderer.shadowMap.autoUpdate=false;
+let needRender=3, shadowDirty=true;
+function invalidate(sombra=true){ if(needRender<2) needRender=2; if(sombra) shadowDirty=true; }
+for(const k of ["add","remove","attach"]){ const f=THREE.Object3D.prototype[k]; THREE.Object3D.prototype[k]=function(...a){ invalidate(); return f.apply(this,a); }; }
+for(const ev of ["pointerdown","pointerup","wheel","keydown","keyup","click","input","change","resize","focus","touchend"]) addEventListener(ev,()=>invalidate(),{capture:true,passive:true});
+addEventListener("pointermove",()=>{ if(tool!=="nav"||moveId) invalidate(tool==="el"||!!moveId); },{capture:true,passive:true});
+controls.addEventListener("change",()=>invalidate(false));
+// mientras la cámara se mueve en una pantalla de alta resolución, si va lento baja la nitidez un poco; al soltar vuelve a la nitidez normal
+const PR_MAX=Math.min(devicePixelRatio,2); let prLow=false, movingSince=0, lastMove=0, lastT=0, slow=0;
+function setPR(low){ if(prLow===low) return; prLow=low; renderer.setPixelRatio(low?1:PR_MAX); renderer.setSize(innerWidth,innerHeight); }
+(function loop(t){ requestAnimationFrame(loop); if(document.getElementById("splash")&&!document.getElementById("splash").classList.contains("out")) return;
+  const zooming=goalD!=null; zoomTick(); const moved=controls.update()||zooming;
+  if(moved){ lastMove=t; if(lastT&&PR_MAX>1){ slow=(t-lastT>24)?slow+1:Math.max(0,slow-1); if(slow>=6) setPR(true); } if(needRender<1) needRender=1; }
+  else if(prLow&&t-lastMove>250){ setPR(false); slow=0; needRender=Math.max(needRender,1); }
+  lastT=moved?t:0;
+  if(needRender<=0) return; needRender--;
+  if(tool==="med") medTick();
+  if(shadowDirty){ renderer.shadowMap.needsUpdate=true; shadowDirty=false; }
+  renderer.render(scene,camera); })(0);
 </script>
 
 </body></html>
