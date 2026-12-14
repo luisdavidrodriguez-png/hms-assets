@@ -41,7 +41,6 @@ import sys
 from collections import OrderedDict
 
 import openpyxl
-from openpyxl.worksheet.datavalidation import DataValidation
 
 FIJOS = {"sociedad": "CR01",
          "motivo": "6. Ajuste por nivelación de inventarios",
@@ -232,26 +231,66 @@ def construir_ey(ruta_ey, ruta_aux, auditados=frozenset()):
 
 
 def escribir(plantilla, salida, lineas):
-    wb = openpyxl.load_workbook(plantilla)
-    ws = wb["Datos"]
-    estilos = [ws.cell(row=2, column=j)._style for j in range(1, 14)]
-    if ws.max_row > 1:
-        ws.delete_rows(2, ws.max_row - 1)
-    for i, (mat, ceco, ab, cant, _txt) in enumerate(lineas, start=2):
-        vals = [FIJOS["sociedad"], mat, FIJOS["motivo"], FIJOS["centro"], FIJOS["alm"],
-                ceco, ab, cant] + [None] * 5
-        for j, v in enumerate(vals, start=1):
-            cell = ws.cell(row=i, column=j, value=v)
-            cell._style = estilos[j - 1]
+    """Escribe el ajuste editando el XML de la plantilla original (la de Luis).
+
+    No se usa openpyxl para guardar: openpyxl escribe los textos como "inlineStr" y
+    descarta partes del archivo, y SAP rechaza ese archivo al cargarlo
+    ("500 Internal Server Error - No es posible cargar la hoja de trabajo", 14/12/2026).
+    Aquí se conserva todo el archivo de la plantilla (textos compartidos, catálogo,
+    validación de la columna C, metadatos) y solo se cambian las filas de datos.
+    """
+    import re, zipfile
+    from xml.sax.saxutils import escape
+    zin = zipfile.ZipFile(plantilla)
+    partes = {n: zin.read(n) for n in zin.namelist()}
+    infos = zin.infolist()
+    sst = partes["xl/sharedStrings.xml"].decode("utf-8")
+    textos = [re.sub(r"<[^>]+>", "", m) for m in re.findall(r"<si>(.*?)</si>", sst, re.S)]
+    import html
+    textos = [html.unescape(t) for t in textos]
+    nuevos = []
+
+    def idx(t):
+        if t in textos:
+            return textos.index(t)
+        textos.append(t)
+        nuevos.append(t)
+        return len(textos) - 1
+
+    hoja = partes["xl/worksheets/sheet1.xml"].decode("utf-8")
+    fila2 = re.search(r'<row r="2"([^>]*)>', hoja).group(1)
+    attrs = re.sub(r'\s*spans="[^"]*"', "", fila2)
+    filas = []
+    usos = 0
+    for k, (mat, ceco, ab, cant, _txt) in enumerate(lineas, start=2):
+        celdas = [
+            f'<c r="A{k}" t="s"><v>{idx(FIJOS["sociedad"])}</v></c>',
+            f'<c r="B{k}" s="7"><v>{int(mat)}</v></c>',
+            f'<c r="C{k}" s="2" t="s"><v>{idx(FIJOS["motivo"])}</v></c>',
+            f'<c r="D{k}" s="8" t="s"><v>{idx(FIJOS["centro"])}</v></c>',
+            f'<c r="E{k}" t="s"><v>{idx(FIJOS["alm"])}</v></c>',
+            f'<c r="F{k}" s="9" t="s"><v>{idx(ceco)}</v></c>',
+            f'<c r="G{k}" s="9" t="s"><v>{idx(ab)}</v></c>',
+            f'<c r="H{k}" s="9"><v>{repr(float(cant)) if float(cant) != int(cant) else int(cant)}</v></c>',
+        ]
+        usos += 6
+        filas.append(f'<row r="{k}" spans="1:8"{attrs}>' + "".join(celdas) + "</row>")
     ultima = max(2, len(lineas) + 1)
-    ws.data_validations.dataValidation = []
-    dv = DataValidation(type="list", formula1="Catalogo!$B$2:$B$15", allow_blank=True)
-    dv.add(f"C2:C{ultima}")
-    ws.add_data_validation(dv)
-    dv2 = DataValidation(type="list", formula1="Catalogo!$A$2:$A$3", allow_blank=True)
-    dv2.add(f"G2:G{ultima}")
-    ws.add_data_validation(dv2)
-    wb.save(salida)
+    hoja = re.sub(r'<row r="(?!1")\d+".*?</row>', "", hoja, flags=re.S)
+    hoja = hoja.replace("</sheetData>", "".join(filas) + "</sheetData>", 1)
+    hoja = re.sub(r'<dimension ref="[^"]*"/>', f'<dimension ref="A1:M{ultima}"/>', hoja)
+    hoja = re.sub(r"(<xm:sqref>)C2:C\d+(</xm:sqref>)", rf"\g<1>C2:C{ultima}\g<2>", hoja)
+    hoja = re.sub(r'<sheetView([^>]*?) topLeftCell="[^"]*"', r"<sheetView\1", hoja)
+    hoja = re.sub(r'<selection activeCell="[^"]*" sqref="[^"]*"/>', '<selection activeCell="A2" sqref="A2"/>', hoja)
+    partes["xl/worksheets/sheet1.xml"] = hoja.encode("utf-8")
+    if nuevos:
+        extra = "".join(f"<si><t>{escape(t)}</t></si>" for t in nuevos)
+        sst = sst.replace("</sst>", extra + "</sst>")
+    sst = re.sub(r'uniqueCount="\d+"', f'uniqueCount="{len(textos)}"', sst)
+    partes["xl/sharedStrings.xml"] = sst.encode("utf-8")
+    with zipfile.ZipFile(salida, "w", zipfile.ZIP_DEFLATED) as zout:
+        for info in infos:
+            zout.writestr(info, partes[info.filename])
 
 
 def leer_lista(valor):
