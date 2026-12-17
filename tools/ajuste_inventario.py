@@ -139,7 +139,11 @@ def construir(ruta_aux, excluir=frozenset()):
             problemas.append(f"Fila {n} ({mat}): Cant. a Ajustar vacía o no numérica ({cant!r}). "
                              "¿El archivo se guardó desde Excel?")
             continue
-        if abs(cant) < 1e-9:
+        if round(abs(cant), 2) == 0:
+            # SAP lo toma como 0 (p. ej. 0.001 kg) y da alerta: se omite (Luis, 17/12/2026).
+            if abs(cant) > 1e-9:
+                print(f"Fuera del ajuste (cantidad {cant} = 0 para SAP): fila {n} {mat} {r[c['txt']]}")
+                costo_excluido += r[c["costo"]] or 0
             continue
         if str(mat) in excluir:
             costo_excluido += r[c["costo"]] or 0
