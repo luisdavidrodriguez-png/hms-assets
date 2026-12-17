@@ -6,6 +6,7 @@ Uso:
     python3 -I ajuste_inventario.py AUXILIAR.xlsx PLANTILLA_AJUSTE.xlsx SALIDA.xlsx
   Ajuste mensual de diciembre, sin los artículos que auditó EY:
     python3 -I ajuste_inventario.py AUXILIAR.xlsx PLANTILLA.xlsx SALIDA.xlsx --excluir 10085125,10085111,...
+  Mes con conteo semestral de COLUMNAS: agregar --columnas.
   Ajuste de EY (solo los artículos que EY pidió ajustar, máximo 25):
     python3 -I ajuste_inventario.py AUXILIAR.xlsx PLANTILLA.xlsx SALIDA.xlsx --ey EY_AJUSTES.xlsx [--excluir <los auditados>]
 
@@ -54,6 +55,8 @@ CECO_POR_CATEGORIA = {"TUBOS Y CUNETAS": "2017CRNGAM", "VIGUETAS": "2027CRNGAM",
 MAX_EY = 25
 CATEGORIAS_MENSUALES = {"ACERO", "CENTRAL DE MEZCLADO", "ORNAMENTALES", "OTROS",
                         "TUBOS Y CUNETAS", "VIGUETAS"}
+# COLUMNAS se cuenta una vez por semestre (no en diciembre 2026): ese mes se pasa --columnas.
+EXTRA_CATS = set()
 
 
 def norm(s):
@@ -125,7 +128,7 @@ def construir(ruta_aux, excluir=frozenset()):
         # Regla de Luis (17/12/2026): solo entran las categorías de la toma mensual.
         # Una fila con categoría #N/A u otra categoría (p. ej. COLUMNAS fuera de EY)
         # no va al ajuste; se informa, pero no detiene el archivo.
-        if es_error(r[c["cat"]]) or r[c["cat"]] not in CATEGORIAS_MENSUALES:
+        if es_error(r[c["cat"]]) or r[c["cat"]] not in (CATEGORIAS_MENSUALES | EXTRA_CATS):
             omitidas_cat.append((n, mat, r[c["txt"]], r[c["cat"]], r[c["costo"]]))
             continue
         if es_error(cant) or es_error(ab) or es_error(ceco) or es_error(r[c["costo"]]):
@@ -318,6 +321,9 @@ def leer_lista(valor):
 def main():
     args = sys.argv[1:]
     opts = {}
+    if "--columnas" in args:
+        args.remove("--columnas")
+        EXTRA_CATS.add("COLUMNAS")
     for flag in ("--excluir", "--ey"):
         if flag in args:
             i = args.index(flag)
