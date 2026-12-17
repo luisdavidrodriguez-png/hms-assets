@@ -52,6 +52,8 @@ CECO_POR_CATEGORIA = {"TUBOS Y CUNETAS": "2017CRNGAM", "VIGUETAS": "2027CRNGAM",
                       "OTROS": "2077CRNGAM", "PT REVENTA": "2077CRNGAM",
                       "CENTRAL DE MEZCLADO": "2077CRNGAM", "ACERO": "2077CRNGAM"}
 MAX_EY = 25
+CATEGORIAS_MENSUALES = {"ACERO", "CENTRAL DE MEZCLADO", "ORNAMENTALES", "OTROS",
+                        "TUBOS Y CUNETAS", "VIGUETAS"}
 
 
 def norm(s):
@@ -109,6 +111,7 @@ def construir(ruta_aux, excluir=frozenset()):
     costo_total = 0.0
     costo_excluido = 0.0
     excluidas = []
+    omitidas_cat = []
     por_cat = OrderedDict()
     for n, r in filas:
         mat, conteo = r[c["mat"]], r[c["conteo"]]
@@ -119,6 +122,12 @@ def construir(ruta_aux, excluir=frozenset()):
             continue  # no se contó: no se ajusta
         contadas += 1
         cant, ab, ceco = r[c["cant"]], r[c["ab"]], r[c["ceco"]]
+        # Regla de Luis (17/12/2026): solo entran las categorías de la toma mensual.
+        # Una fila con categoría #N/A u otra categoría (p. ej. COLUMNAS fuera de EY)
+        # no va al ajuste; se informa, pero no detiene el archivo.
+        if es_error(r[c["cat"]]) or r[c["cat"]] not in CATEGORIAS_MENSUALES:
+            omitidas_cat.append((n, mat, r[c["txt"]], r[c["cat"]], r[c["costo"]]))
+            continue
         if es_error(cant) or es_error(ab) or es_error(ceco) or es_error(r[c["costo"]]):
             problemas.append(f"Fila {n} ({mat} {r[c['txt']]}): tiene errores "
                              f"(CECO={ceco}, Alta/Baja={ab}, Cant.={cant}).")
@@ -157,6 +166,8 @@ def construir(ruta_aux, excluir=frozenset()):
             problemas.append(f"El costo de las líneas ({costo_total:,.2f}) más lo excluido por EY "
                              f"({costo_excluido:,.2f}) no cuadra con el Total general del RESUMEN "
                              f"({resumen[2]:,.2f}).")
+    for n, mat, txt, cat, costo in omitidas_cat:
+        print(f"Fuera del ajuste (categoría {cat}): fila {n} {mat} {txt}")
     return lineas, problemas, contadas, costo_total, por_cat, resumen, excluidas
 
 
